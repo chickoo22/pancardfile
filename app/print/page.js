@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import SubpageNav from "@/components/SubpageNav";
 import { buildBreadcrumbSchema, buildHowToSchema } from "@/lib/schema";
 
 const PRINT_STEPS = [
@@ -41,9 +42,7 @@ export default function PrintPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-      </nav>
+      <SubpageNav current="print" />
 
       <div className="max-w-2xl mx-auto px-4 py-10">
         <h1 className="text-2xl font-bold mb-2">🖨️ How to Print Your Photos</h1>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import SubpageNav from "@/components/SubpageNav";
 import { buildBreadcrumbSchema } from "@/lib/schema";
 
 export const metadata = {
@@ -17,12 +18,7 @@ export default function AboutPage() {
           { name: "About Us", path: "/about" },
         ])}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <Link href="/editor" className="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-          Make Photo →
-        </Link>
-      </nav>
+      <SubpageNav current="info" extraLink={{ href: "/editor", label: "Make Photo →" }} />
 
       <article className="max-w-3xl mx-auto px-4 py-10">
         <div className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 space-y-5 text-sm text-gray-700 leading-relaxed">

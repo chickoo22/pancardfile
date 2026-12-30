@@ -3,7 +3,28 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
 import JsonLd from "@/components/JsonLd";
-import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+import SubpageNav from "@/components/SubpageNav";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
+import ToolGuideSection from "@/components/ToolGuideSection";
+
+const HOW_TO_STEPS = [
+  { name: "Pick a target KB limit", text: "Select 20 KB, 50 KB, 100 KB, 200 KB, 300 KB, or 500 KB, or type any number between 10 and 5000 KB." },
+  { name: "Set optional pixel dimensions", text: "Leave width and height blank to keep aspect ratio, or enter exact pixels and tick Force exact dimensions." },
+  { name: "Upload and download", text: "Upload your JPG, PNG, or WEBP document and download the compressed JPG with EXIF metadata stripped." },
+];
+
+const PORTAL_LIMITS = [
+  { label: "Left thumb impression (IBPS / SSC)", value: "20–50 KB · JPG" },
+  { label: "Handwritten declaration (IBPS)", value: "50–100 KB · 800×400 px" },
+  { label: "Caste / EWS / Income certificate (JPG)", value: "100–300 KB · JPG" },
+  { label: "10th / 12th marksheet scan (JPG)", value: "100–500 KB · JPG" },
+];
+
+const FAQS = [
+  { q: "Will text on my marksheet remain readable after compressing to 100 KB?", a: "Yes. The resizer lowers JPEG quality in small steps until the file fits under your KB limit, keeping text sharper than aggressive downscaling." },
+  { q: "When should I check 'Force exact dimensions'?", a: "Only when a form rejects anything other than exact width and height in pixels, such as a 800×400 px handwritten declaration. Leave it unchecked for certificates so nothing gets stretched." },
+  { q: "Does it remove GPS and camera EXIF data?", a: "Yes. Every output JPG is re-encoded with EXIF, GPS, and camera metadata stripped." },
+];
 
 const KB_PRESETS = [20, 50, 100, 200, 300, 500];
 
@@ -57,15 +78,15 @@ export default function ImageResizerPage() {
             { name: "Tools", path: "/tools" },
             { name: "Image Resizer", path: "/tools/image-resizer" },
           ]),
+          buildHowToSchema({
+            name: "How to resize a certificate or marksheet image to an exact KB limit",
+            description: "Compress document images under portal KB limits with EXIF stripped.",
+            steps: HOW_TO_STEPS,
+          }),
+          buildFaqSchema(FAQS),
         ]}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
-          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Photo &amp; Signature</Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" />
 
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
         <div>
@@ -181,8 +202,27 @@ export default function ImageResizerPage() {
             >
               ⬇ Download Resized JPG ({result.sizeKb} KB)
             </a>
+            <Link
+              href="/tools/image-to-pdf"
+              className="inline-block text-xs text-blue-700 font-semibold hover:underline"
+            >
+              Need to combine resized images into one PDF? → Image to PDF
+            </Link>
           </div>
         )}
+
+        <ToolGuideSection
+          howToTitle="How to resize a document image"
+          steps={HOW_TO_STEPS}
+          notesTitle="Common Indian portal image limits"
+          notes={PORTAL_LIMITS}
+          faqs={FAQS}
+          relatedTools={[
+            { href: "/tools/image-to-pdf", label: "Image to PDF" },
+            { href: "/tools/pdf-to-jpg", label: "PDF to JPG" },
+            { href: "/editor", label: "Passport & PAN Photo Editor" },
+          ]}
+        />
       </div>
     </main>
   );

@@ -2,6 +2,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { LangProvider } from "@/components/LangProvider";
 import DpdpBanner from "@/components/DpdpBanner";
+import ScrollToTop from "@/components/ScrollToTop";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -16,6 +17,7 @@ export default function RootLayout({ children }) {
       <body className="min-h-full flex flex-col bg-white text-gray-900 antialiased">
         <LangProvider>
           {children}
+          <ScrollToTop />
           <DpdpBanner />
         </LangProvider>
       </body>

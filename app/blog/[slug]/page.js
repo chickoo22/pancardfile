@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllPosts, getPostBySlug } from "@/lib/blog";
 import JsonLd from "@/components/JsonLd";
+import SubpageNav from "@/components/SubpageNav";
 import { buildArticleSchema, buildBreadcrumbSchema, buildFaqSchema } from "@/lib/schema";
 
 export function generateStaticParams() {
@@ -41,15 +42,7 @@ export default async function BlogPostPage({ params }) {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/blog" className="text-gray-600 hover:text-blue-700 font-medium">All Guides</Link>
-          <Link href={post.toolHref} className="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-semibold">
-            {post.toolLabel} →
-          </Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" extraLink={{ href: post.toolHref, label: `${post.toolLabel} →` }} />
 
       <article className="max-w-3xl mx-auto px-4 py-10 space-y-6">
         <header className="bg-white rounded-xl border border-gray-200 p-6 md:p-8">

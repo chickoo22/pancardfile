@@ -3,7 +3,27 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { PDFDocument } from "pdf-lib";
 import JsonLd from "@/components/JsonLd";
-import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+import SubpageNav from "@/components/SubpageNav";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
+import ToolGuideSection from "@/components/ToolGuideSection";
+
+const HOW_TO_STEPS = [
+  { name: "Add your scanned images", text: "Upload one or more JPG, PNG, or WEBP scans of your marksheets, IDs, or certificates." },
+  { name: "Fix page order and rotation", text: "Use the Rotate 90° and Up/Down buttons to orient sideways pages and put them in the right order." },
+  { name: "Set a target PDF size and export", text: "Pick a target limit (100 KB to 1024 KB) and click Create PDF to download a single compressed PDF." },
+];
+
+const PORTAL_LIMITS = [
+  { label: "NSDL / UTI PAN supporting documents", value: "PDF ≤ 300 KB (Aadhaar / Voter ID / Passport)" },
+  { label: "SSC / UPSC / NTA document upload", value: "PDF 50–300 KB (marksheets & category certificates)" },
+  { label: "DigiLocker / Scholarship portals", value: "PDF ≤ 500 KB or 1 MB" },
+];
+
+const FAQS = [
+  { q: "Are my ID scans uploaded to a server?", a: "No. Every image is resized, rotated, and packed into a PDF locally in your browser." },
+  { q: "What if the combined PDF is slightly above my target KB?", a: "Try lowering the target KB preset or removing extra blank pages. You can also run the exported file through PDF Compressor." },
+  { q: "Can I combine portrait and landscape scans in one PDF?", a: "Yes. Each page keeps its own aspect ratio, and you can rotate any sideways page by 90° before building the PDF." },
+];
 
 const TARGET_PRESETS = [100, 200, 300, 500, 1024];
 
@@ -165,15 +185,15 @@ export default function ImageToPdfPage() {
             { name: "Tools", path: "/tools" },
             { name: "Image to PDF", path: "/tools/image-to-pdf" },
           ]),
+          buildHowToSchema({
+            name: "How to convert JPG or PNG scans into a compressed PDF",
+            description: "Combine and compress scanned documents into one PDF in your browser.",
+            steps: HOW_TO_STEPS,
+          }),
+          buildFaqSchema(FAQS),
         ]}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
-          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Photo &amp; Signature</Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" />
 
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
         <div>
@@ -278,8 +298,27 @@ export default function ImageToPdfPage() {
             >
               ⬇ Download Merged PDF ({pdfSizeKb} KB)
             </a>
+            <Link
+              href="/tools/pdf-compressor"
+              className="inline-block text-xs text-blue-700 font-semibold hover:underline"
+            >
+              Need smaller file size? → Compress PDF
+            </Link>
           </div>
         )}
+
+        <ToolGuideSection
+          howToTitle="How to convert images to a portal-ready PDF"
+          steps={HOW_TO_STEPS}
+          notesTitle="Common Indian portal PDF limits"
+          notes={PORTAL_LIMITS}
+          faqs={FAQS}
+          relatedTools={[
+            { href: "/tools/pdf-compressor", label: "PDF Compressor" },
+            { href: "/tools/pdf-merge", label: "Merge PDF" },
+            { href: "/tools/image-resizer", label: "Image Resizer" },
+          ]}
+        />
       </div>
     </main>
   );

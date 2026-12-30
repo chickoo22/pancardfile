@@ -3,9 +3,30 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import { createZipBytes } from "@/lib/zip";
 import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
-import { LangToggle, useLang } from "@/components/LangProvider";
+import { useLang } from "@/components/LangProvider";
+import SubpageNav from "@/components/SubpageNav";
 import JsonLd from "@/components/JsonLd";
-import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
+import ToolGuideSection from "@/components/ToolGuideSection";
+
+const HOW_TO_STEPS = [
+  { name: "Choose your exam preset", text: "Select UPSC / SSC / NTA, IBPS / Banking, PAN Card (NSDL), or GATE at the top." },
+  { name: "Upload photo and signature", text: "Upload your portrait photo on the left (AI removes busy backgrounds) and your signature on a white sheet on the right." },
+  { name: "Download the ZIP bundle", text: "Click Download Form Ready Bundle (.ZIP) to get both photo.jpg and signature.jpg sized to exact portal limits." },
+];
+
+const PORTAL_SPECS = [
+  { label: "UPSC / SSC / NTA", value: "Photo 35×45 mm (20–50 KB) · Signature 140×60 px (10–20 KB)" },
+  { label: "IBPS / Banking / RRB", value: "Photo 200×230 px (20–50 KB) · Signature 140×60 px (10–20 KB)" },
+  { label: "NSDL PAN Card", value: "Photo 213×213 px (20–50 KB) · Signature 300×120 px (10–50 KB)" },
+  { label: "GATE Exam", value: "Photo 35×45 mm (5–600 KB) · Signature 300×120 px (10–50 KB)" },
+];
+
+const FAQS = [
+  { q: "Why use the Form Bundle instead of editing photo and signature separately?", a: "Most exam portals ask for both files in the same upload step. Building them side by side guarantees matching exam specs and lets you download both in one ZIP." },
+  { q: "Does this remove the background on my signature too?", a: "No. AI background removal runs only on your portrait photo so your ink strokes on white paper stay sharp and readable." },
+  { q: "Are my photo and signature stored on your server?", a: "No. Images are processed in memory and returned immediately, with all EXIF and GPS metadata stripped." },
+];
 
 const BUNDLE_PRESETS = {
   "UPSC / SSC / NTA": {
@@ -126,16 +147,15 @@ export default function FormBundlePage() {
             { name: "Tools", path: "/tools" },
             { name: "Form Bundle", path: "/tools/form-bundle" },
           ]),
+          buildHowToSchema({
+            name: "How to make an exam photo and signature bundle",
+            description: "Generate both your exam photo and signature in one ZIP file.",
+            steps: HOW_TO_STEPS,
+          }),
+          buildFaqSchema(FAQS),
         ]}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">{t("brand")}</Link>
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">{t("pdfDocTools")}</Link>
-          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Full Editor</Link>
-          <LangToggle />
-        </div>
-      </nav>
+      <SubpageNav current="tool" extraLink={{ href: "/editor", label: "Full Editor" }} />
 
       <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
         <div>
@@ -263,6 +283,19 @@ export default function FormBundlePage() {
             </button>
           </div>
         )}
+
+        <ToolGuideSection
+          howToTitle="How to create your photo + signature bundle"
+          steps={HOW_TO_STEPS}
+          notesTitle="Supported exam & PAN specifications"
+          notes={PORTAL_SPECS}
+          faqs={FAQS}
+          relatedTools={[
+            { href: "/editor", label: "Full Photo Editor (with Name & Date)" },
+            { href: "/tools/image-resizer", label: "Document & Certificate Resizer" },
+            { href: "/tools/pdf-compressor", label: "Compress PDF" },
+          ]}
+        />
       </div>
     </main>
   );

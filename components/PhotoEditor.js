@@ -4,7 +4,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BG_COLORS, DOC_SPECS, resolveBgColor, resolveDocType } from "@/lib/doc-specs";
 import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
-import { LangToggle, useLang } from "@/components/LangProvider";
+import { useLang } from "@/components/LangProvider";
+import SubpageNav from "@/components/SubpageNav";
 
 const MAX_UPLOAD_MB = 10;
 
@@ -1268,16 +1269,10 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">{t("brand")}</Link>
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/tools/form-bundle" className="text-gray-600 hover:text-blue-700 font-medium hidden sm:inline">
-            {t("formBundle")}
-          </Link>
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">{t("pdfDocTools")}</Link>
-          <LangToggle />
-        </div>
-      </nav>
+      <SubpageNav
+        current="editor"
+        extraLink={{ href: "/tools/form-bundle", label: t("formBundle") }}
+      />
       {content}
     </main>
   );

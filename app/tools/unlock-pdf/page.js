@@ -3,7 +3,27 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { PDFDocument } from "pdf-lib";
 import JsonLd from "@/components/JsonLd";
-import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+import SubpageNav from "@/components/SubpageNav";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
+import ToolGuideSection from "@/components/ToolGuideSection";
+
+const HOW_TO_STEPS = [
+  { name: "Select your locked PDF", text: "Choose your e-Aadhaar, e-PAN, or bank statement PDF (up to 50 MB)." },
+  { name: "Enter the document password", text: "Type the official password you already have (for example, first 4 letters of name + birth year for e-Aadhaar)." },
+  { name: "Download the unlocked PDF", text: "Click Unlock & Save Clean PDF. The password field clears from memory immediately after export." },
+];
+
+const PASSWORD_FORMATS = [
+  { label: "e-Aadhaar (UIDAI)", value: "First 4 letters of name in CAPS + Year of Birth (e.g. ANIT1998)" },
+  { label: "e-PAN (NSDL / UTIITSL)", value: "Date of Birth as DDMMYYYY (e.g. 15081995)" },
+  { label: "Income Tax / Form 16 / Bank PDF", value: "Usually PAN in lowercase + DOB or customer ID (check email instructions)" },
+];
+
+const FAQS = [
+  { q: "Does this crack unknown PDF passwords?", a: "No. This tool only removes password protection from PDFs you are authorized to open when you enter the correct password, so portals like NSDL/SSC won't reject encrypted uploads." },
+  { q: "Is my password or Aadhaar PDF sent to a server?", a: "No. Decryption and re-saving run 100% inside your browser, and the password input is cleared immediately after unlocking." },
+  { q: "Why do government portals reject locked PDFs?", a: "Automated portals check uploaded PDFs server-side and cannot open encrypted files, even if you know the password." },
+];
 
 export default function UnlockPdfPage() {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -106,15 +126,15 @@ export default function UnlockPdfPage() {
             { name: "Tools", path: "/tools" },
             { name: "Unlock PDF", path: "/tools/unlock-pdf" },
           ]),
+          buildHowToSchema({
+            name: "How to remove password protection from an authorized PDF",
+            description: "Unlock e-Aadhaar, e-PAN, or bank statement PDFs locally in your browser.",
+            steps: HOW_TO_STEPS,
+          }),
+          buildFaqSchema(FAQS),
         ]}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
-          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Photo &amp; Signature</Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" />
 
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
         <div>
@@ -205,6 +225,19 @@ export default function UnlockPdfPage() {
             </Link>
           </div>
         )}
+
+        <ToolGuideSection
+          howToTitle="How to unlock your PDF for portal upload"
+          steps={HOW_TO_STEPS}
+          notesTitle="Common Indian PDF password formats"
+          notes={PASSWORD_FORMATS}
+          faqs={FAQS}
+          relatedTools={[
+            { href: "/tools/pdf-compressor", label: "PDF Compressor" },
+            { href: "/tools/pdf-merge", label: "Merge PDF" },
+            { href: "/tools/organize-pdf", label: "Organize PDF" },
+          ]}
+        />
       </div>
     </main>
   );

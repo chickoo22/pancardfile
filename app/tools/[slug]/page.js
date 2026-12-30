@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DOC_SPECS } from "@/lib/doc-specs";
 import { SEO_PAGES } from "@/lib/seo-pages";
 import JsonLd from "@/components/JsonLd";
+import SubpageNav from "@/components/SubpageNav";
 import PhotoEditor from "@/components/PhotoEditor";
 import { buildBreadcrumbSchema, buildFaqSchema, buildWebAppSchema } from "@/lib/schema";
 
@@ -44,16 +45,7 @@ export default async function SeoToolPage({ params }) {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
-          <Link href="/blog" className="text-gray-600 hover:text-blue-700 font-medium hidden sm:inline">Guides</Link>
-          <Link href="/tools/form-bundle" className="text-blue-700 font-semibold hover:underline">
-            Photo + Signature Bundle
-          </Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" extraLink={{ href: "/tools/form-bundle", label: "Photo + Signature Bundle" }} />
 
       <section className="bg-gradient-to-br from-blue-700 to-blue-900 text-white py-10 px-6 text-center">
         <div className="max-w-3xl mx-auto">

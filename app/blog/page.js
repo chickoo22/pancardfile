@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAllPosts } from "@/lib/blog";
 import JsonLd from "@/components/JsonLd";
+import SubpageNav from "@/components/SubpageNav";
 import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
 
 export const metadata = {
@@ -26,15 +27,7 @@ export default function BlogIndexPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">PDF &amp; Doc Tools</Link>
-          <Link href="/editor" className="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-semibold">
-            Make Photo →
-          </Link>
-        </div>
-      </nav>
+      <SubpageNav current="blog" extraLink={{ href: "/editor", label: "Make Photo →" }} />
 
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
         <div>

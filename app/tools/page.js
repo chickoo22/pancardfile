@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import SubpageNav from "@/components/SubpageNav";
 import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
 
 const PHOTO_TOOLS = [
@@ -118,12 +119,7 @@ export default function ToolsHubPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <Link href="/editor" className="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-          Make Photo →
-        </Link>
-      </nav>
+      <SubpageNav current="tools" extraLink={{ href: "/editor", label: "Make Photo →" }} />
 
       <div className="max-w-3xl mx-auto px-4 py-12 space-y-8">
         <div>

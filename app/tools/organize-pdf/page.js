@@ -4,7 +4,21 @@ import Link from "next/link";
 import { PDFDocument, degrees } from "pdf-lib";
 import { createZipBytes } from "@/lib/zip";
 import JsonLd from "@/components/JsonLd";
-import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+import SubpageNav from "@/components/SubpageNav";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
+import ToolGuideSection from "@/components/ToolGuideSection";
+
+const HOW_TO_STEPS = [
+  { name: "Open your PDF", text: "Select any PDF up to 50 MB. Page thumbnails render locally in your browser." },
+  { name: "Select, reorder, or rotate pages", text: "Click pages to include or exclude them, type ranges like 1-3, 5, rotate sideways pages by 90°, or move pages left and right." },
+  { name: "Download or split", text: "Export the selected pages as one new PDF, or download each selected page as a separate PDF inside a ZIP." },
+];
+
+const FAQS = [
+  { q: "How do I delete unwanted blank pages from a PDF?", a: "Click a page card to uncheck it (only checked pages are exported), then click Download Organized PDF." },
+  { q: "How do I extract each page into its own PDF file?", a: "Check the pages you want and click Split Into Separate PDFs (.ZIP). Each page becomes its own PDF inside the ZIP." },
+  { q: "Why did my password-protected PDF fail to load?", a: "Encrypted PDFs like e-Aadhaar must be unlocked first. Use Unlock PDF, then open the unlocked file here." },
+];
 
 function parsePageRanges(input, totalPages) {
   const selected = new Set();
@@ -211,15 +225,15 @@ export default function OrganizePdfPage() {
             { name: "Tools", path: "/tools" },
             { name: "Organize PDF", path: "/tools/organize-pdf" },
           ]),
+          buildHowToSchema({
+            name: "How to reorder, rotate, delete, or split PDF pages",
+            description: "Organize PDF pages locally in your browser.",
+            steps: HOW_TO_STEPS,
+          }),
+          buildFaqSchema(FAQS),
         ]}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
-          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Photo &amp; Signature</Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" />
 
       <div className="max-w-5xl mx-auto px-4 py-10 space-y-6">
         <div>
@@ -392,6 +406,17 @@ export default function OrganizePdfPage() {
             </div>
           </div>
         )}
+
+        <ToolGuideSection
+          howToTitle="How to organize or split a PDF"
+          steps={HOW_TO_STEPS}
+          faqs={FAQS}
+          relatedTools={[
+            { href: "/tools/pdf-merge", label: "Merge PDF" },
+            { href: "/tools/pdf-compressor", label: "PDF Compressor" },
+            { href: "/tools/unlock-pdf", label: "Unlock PDF" },
+          ]}
+        />
       </div>
     </main>
   );

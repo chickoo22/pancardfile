@@ -3,7 +3,21 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { PDFDocument } from "pdf-lib";
 import JsonLd from "@/components/JsonLd";
-import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+import SubpageNav from "@/components/SubpageNav";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
+import ToolGuideSection from "@/components/ToolGuideSection";
+
+const HOW_TO_STEPS = [
+  { name: "Select two or more PDFs", text: "Upload your Aadhaar, PAN, marksheets, or certificates (up to 50 MB total)." },
+  { name: "Arrange the order", text: "Use the Up and Down buttons to put your documents in the exact order required by the portal." },
+  { name: "Merge and download", text: "Click Merge PDFs and download the combined file. If it exceeds 300 KB, compress it next." },
+];
+
+const FAQS = [
+  { q: "Are my PDFs uploaded to a server when merging?", a: "No. All pages are copied and combined locally inside your browser." },
+  { q: "Why does Merge PDF reject my e-Aadhaar or bank statement?", a: "Password-protected PDFs cannot be merged directly. Remove the password using Unlock PDF first, then merge." },
+  { q: "Is there a page limit?", a: "No fixed page limit, as long as the combined file size stays under 50 MB." },
+];
 
 export default function PdfMergePage() {
   const [files, setFiles] = useState([]);
@@ -114,15 +128,15 @@ export default function PdfMergePage() {
             { name: "Tools", path: "/tools" },
             { name: "Merge PDF", path: "/tools/pdf-merge" },
           ]),
+          buildHowToSchema({
+            name: "How to merge multiple PDFs into one file",
+            description: "Combine PDFs locally in your browser.",
+            steps: HOW_TO_STEPS,
+          }),
+          buildFaqSchema(FAQS),
         ]}
       />
-      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
-          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Photo &amp; Signature</Link>
-        </div>
-      </nav>
+      <SubpageNav current="tool" />
 
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
         <div>
@@ -208,6 +222,17 @@ export default function PdfMergePage() {
             </Link>
           </div>
         )}
+
+        <ToolGuideSection
+          howToTitle="How to merge PDFs"
+          steps={HOW_TO_STEPS}
+          faqs={FAQS}
+          relatedTools={[
+            { href: "/tools/pdf-compressor", label: "PDF Compressor" },
+            { href: "/tools/organize-pdf", label: "Organize / Reorder Pages" },
+            { href: "/tools/unlock-pdf", label: "Unlock PDF" },
+          ]}
+        />
       </div>
     </main>
   );
