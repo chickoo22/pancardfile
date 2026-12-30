@@ -35,6 +35,13 @@ const TRANSLATIONS = {
     sharpnessWarn: "Photo looks slightly blurry — hold camera steady",
     centeredOk: "Subject is well centered",
     centeredWarn: "Subject looks off-center — try adjusting framing sliders",
+    navTools: "Tools",
+    navGuides: "Guides",
+    navBlog: "Blog",
+    navMakePhoto: "Make Photo →",
+    backToHome: "← Back to Home",
+    faqHeading: "Frequently asked questions",
+    relatedToolsLabel: "Related tools:",
   },
   hi: {
     brand: "📷 PhotoReady India",
@@ -69,6 +76,13 @@ const TRANSLATIONS = {
     sharpnessWarn: "फोटो थोड़ी धुंधली है — कैमरा स्थिर रखकर लें",
     centeredOk: "चेहरा बिल्कुल सेंटर में है",
     centeredWarn: "चेहरा सेंटर से थोड़ा हटकर है — नीचे स्लाइडर से ठीक करें",
+    navTools: "टूल्स",
+    navGuides: "गाइड्स",
+    navBlog: "ब्लॉग",
+    navMakePhoto: "फोटो बनाएं →",
+    backToHome: "← होम पर जाएं",
+    faqHeading: "अक्सर पूछे जाने वाले सवाल",
+    relatedToolsLabel: "अन्य उपयोगी टूल्स:",
   },
   mr: {
     brand: "📷 PhotoReady India",
@@ -103,6 +117,13 @@ const TRANSLATIONS = {
     sharpnessWarn: "फोटो थोडा धूसर आहे — कॅमेरा स्थिर ठेवून काढा",
     centeredOk: "चेहरा बरोबर मध्यभागी आहे",
     centeredWarn: "चेहरा मध्यभागी नाही — खालील स्लायडरने नीट करा",
+    navTools: "टूल्स",
+    navGuides: "गाइड्स",
+    navBlog: "ब्लॉग",
+    navMakePhoto: "फोटो बनवा →",
+    backToHome: "← होमवर जा",
+    faqHeading: "नेहमी विचारले जाणारे प्रश्न",
+    relatedToolsLabel: "इतर उपयुक्त टूल्स:",
   },
 };
 
@@ -150,8 +171,9 @@ export function LangProvider({ children }) {
   };
 
   const t = (key) => TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+  const pick = (en, hi, mr) => (lang === "hi" ? hi : lang === "mr" ? mr : en);
 
-  return <LangContext.Provider value={{ lang, setLang, t }}>{children}</LangContext.Provider>;
+  return <LangContext.Provider value={{ lang, setLang, t, pick }}>{children}</LangContext.Provider>;
 }
 
 export function useLang() {

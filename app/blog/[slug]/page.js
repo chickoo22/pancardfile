@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllPosts, getPostBySlug } from "@/lib/blog";
 import JsonLd from "@/components/JsonLd";
-import SubpageNav from "@/components/SubpageNav";
+import SiteNav from "@/components/SiteNav";
+import BackToHome from "@/components/BackToHome";
 import { buildArticleSchema, buildBreadcrumbSchema, buildFaqSchema } from "@/lib/schema";
 
 export function generateStaticParams() {
@@ -16,6 +17,14 @@ export async function generateMetadata({ params }) {
   return {
     title: `${post.title} | PhotoReady India`,
     description: post.description,
+    alternates: { canonical: `/blog/${slug}` },
+    openGraph: {
+      title: `${post.title} | PhotoReady India`,
+      description: post.description,
+      url: `/blog/${slug}`,
+      type: "article",
+      publishedTime: post.date,
+    },
   };
 }
 
@@ -42,9 +51,10 @@ export default async function BlogPostPage({ params }) {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <SubpageNav current="tool" extraLink={{ href: post.toolHref, label: `${post.toolLabel} →` }} />
+      <SiteNav current="blog" />
 
       <article className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+        <BackToHome parentHref="/blog" parentLabel="Blog" current={post.title} />
         <header className="bg-white rounded-xl border border-gray-200 p-6 md:p-8">
           <div className="text-xs text-gray-400 mb-2">Published {post.date}</div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-3">{post.title}</h1>

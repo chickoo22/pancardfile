@@ -1,6 +1,7 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import SubpageNav from "@/components/SubpageNav";
+import SiteNav from "@/components/SiteNav";
+import BackToHome from "@/components/BackToHome";
 import { buildBreadcrumbSchema } from "@/lib/schema";
 
 export const metadata = {
@@ -18,9 +19,10 @@ export default function DisclaimerPage() {
           { name: "Disclaimer", path: "/disclaimer" },
         ])}
       />
-      <SubpageNav current="info" extraLink={{ href: "/editor", label: "Make Photo →" }} />
+      <SiteNav showLang={false} />
 
-      <article className="max-w-3xl mx-auto px-4 py-10">
+      <article className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+        <BackToHome current="Disclaimer" />
         <div className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 space-y-5 text-sm text-gray-700 leading-relaxed">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 mb-1">Disclaimer</h1>

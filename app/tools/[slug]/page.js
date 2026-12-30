@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { DOC_SPECS } from "@/lib/doc-specs";
 import { SEO_PAGES } from "@/lib/seo-pages";
 import JsonLd from "@/components/JsonLd";
-import SubpageNav from "@/components/SubpageNav";
+import SiteNav from "@/components/SiteNav";
+import BackToHome from "@/components/BackToHome";
 import PhotoEditor from "@/components/PhotoEditor";
-import { buildBreadcrumbSchema, buildFaqSchema, buildWebAppSchema } from "@/lib/schema";
+import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 
 export function generateStaticParams() {
   return Object.keys(SEO_PAGES).map((slug) => ({ slug }));
@@ -19,6 +20,13 @@ export async function generateMetadata({ params }) {
   return {
     title: `${page.title} | PhotoReady India`,
     description: page.description,
+    alternates: { canonical: `/tools/${slug}` },
+    openGraph: {
+      title: `${page.title} | PhotoReady India`,
+      description: page.description,
+      url: `/tools/${slug}`,
+      type: "website",
+    },
   };
 }
 
@@ -35,6 +43,15 @@ export default async function SeoToolPage({ params }) {
       path: `/tools/${slug}`,
     }),
     buildFaqSchema(page.faqs),
+    buildHowToSchema({
+      name: `How to make ${page.h1}`,
+      description: page.subtitle,
+      steps: [
+        { name: "Upload or take selfie", text: "Choose a photo from your phone or use the live camera oval guide." },
+        { name: "Automatic background & crop", text: "AI removes the background, sets the required color, and crops at 300 DPI." },
+        { name: "Download single photo or print sheet", text: "Save the compliant JPEG or A4 / 4x6 sheet for free." },
+      ],
+    }),
     buildBreadcrumbSchema([
       { name: "Home", path: "/" },
       { name: "Tools", path: "/tools" },
@@ -45,7 +62,13 @@ export default async function SeoToolPage({ params }) {
   return (
     <main className="min-h-screen bg-gray-50">
       <JsonLd data={schemas} />
-      <SubpageNav current="tool" extraLink={{ href: "/tools/form-bundle", label: "Photo + Signature Bundle" }} />
+      <SiteNav current="guides" />
+
+      <div className="bg-white border-b border-gray-100 px-4 py-2.5">
+        <div className="max-w-4xl mx-auto">
+          <BackToHome parentHref="/guides" parentLabel="Guides" current={page.h1} />
+        </div>
+      </div>
 
       <section className="bg-gradient-to-br from-blue-700 to-blue-900 text-white py-10 px-6 text-center">
         <div className="max-w-3xl mx-auto">

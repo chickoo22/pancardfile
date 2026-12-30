@@ -5,7 +5,9 @@ import Link from "next/link";
 import { BG_COLORS, DOC_SPECS, resolveBgColor, resolveDocType } from "@/lib/doc-specs";
 import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
 import { useLang } from "@/components/LangProvider";
-import SubpageNav from "@/components/SubpageNav";
+import SiteNav from "@/components/SiteNav";
+import BackToHome from "@/components/BackToHome";
+import SignaturePad from "@/components/SignaturePad";
 
 const MAX_UPLOAD_MB = 10;
 
@@ -54,6 +56,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   const [brightness, setBrightness] = useState(1);
   const [contrast, setContrast] = useState(1);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [sigMode, setSigMode] = useState("upload");
   const [facingMode, setFacingMode] = useState("user");
   const [camStatus, setCamStatus] = useState({ aligned: false, hintKey: "camCenter" });
   const [countdown, setCountdown] = useState(null);
@@ -650,9 +653,10 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   };
 
   const content = (
-    <div className={compact ? "max-w-4xl mx-auto" : "max-w-4xl mx-auto px-4 py-10"}>
+    <div className={compact ? "max-w-4xl mx-auto" : "max-w-4xl mx-auto px-4 py-8 space-y-6"}>
+      {!compact && <BackToHome current="Photo & Signature Editor" />}
       {/* PROGRESS */}
-        <div className="flex items-center gap-2 mb-8 text-sm">
+        <div className="flex items-center gap-2 mb-6 text-sm">
           {["Upload", "Processing", "Download"].map((s, i) => {
             const stageMap = { upload: 0, processing: 1, done: 2 };
             const current = stageMap[stage] ?? 0;
@@ -847,47 +851,74 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
             {/* UPLOAD STAGE */}
             {stage === "upload" && !cameraOpen && (
               <div className="space-y-3">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Upload a photo by clicking or dragging and dropping"
-                  className={`upload-zone bg-white rounded-xl p-10 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 ${isDragging ? "drag-over" : ""}`}
-                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={onDrop}
-                  onClick={() => fileRef.current?.click()}
-                  onKeyDown={onDropzoneKeyDown}
-                >
-                  <div className="text-5xl mb-4">📸</div>
-                  <div className="text-lg font-semibold mb-1">{t("uploadDrop")}</div>
-                  <div className="text-sm text-gray-500 mb-4">{t("uploadSub")}</div>
-                  <div className="text-xs text-gray-400">JPG, PNG, WEBP · Max {MAX_UPLOAD_MB}MB</div>
-                  <div className="mt-5 flex flex-wrap justify-center gap-3">
-                    <span className="inline-block bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold">
-                      {t("choosePhoto")}
-                    </span>
-                    {!spec.isSignature && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openCamera();
-                        }}
-                        className="inline-block bg-gray-900 hover:bg-gray-800 text-white px-5 py-2 rounded-lg text-sm font-semibold"
-                      >
-                        {t("takeSelfie")}
-                      </button>
-                    )}
+                {spec.isSignature && (
+                  <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setSigMode("upload")}
+                      className={`px-3 py-1.5 rounded-md transition-colors ${
+                        sigMode === "upload" ? "bg-blue-700 text-white" : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      Upload Image
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSigMode("draw")}
+                      className={`px-3 py-1.5 rounded-md transition-colors ${
+                        sigMode === "draw" ? "bg-blue-700 text-white" : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      ✍️ Draw / Scribble Signature
+                    </button>
                   </div>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    aria-label="Choose photo file"
-                    className="hidden"
-                    onChange={(e) => e.target.files[0] && handleFile(e.target.files[0])}
-                  />
-                </div>
+                )}
+
+                {spec.isSignature && sigMode === "draw" ? (
+                  <SignaturePad onComplete={(file) => handleFile(file)} />
+                ) : (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Upload a photo by clicking or dragging and dropping"
+                    className={`upload-zone bg-white rounded-xl p-10 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 ${isDragging ? "drag-over" : ""}`}
+                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={onDrop}
+                    onClick={() => fileRef.current?.click()}
+                    onKeyDown={onDropzoneKeyDown}
+                  >
+                    <div className="text-5xl mb-4">{spec.isSignature ? "✍️" : "📸"}</div>
+                    <div className="text-lg font-semibold mb-1">{t("uploadDrop")}</div>
+                    <div className="text-sm text-gray-500 mb-4">{t("uploadSub")}</div>
+                    <div className="text-xs text-gray-400">JPG, PNG, WEBP · Max {MAX_UPLOAD_MB}MB</div>
+                    <div className="mt-5 flex flex-wrap justify-center gap-3">
+                      <span className="inline-block bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold">
+                        {t("choosePhoto")}
+                      </span>
+                      {!spec.isSignature && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openCamera();
+                          }}
+                          className="inline-block bg-gray-900 hover:bg-gray-800 text-white px-5 py-2 rounded-lg text-sm font-semibold"
+                        >
+                          {t("takeSelfie")}
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Choose photo file"
+                      className="hidden"
+                      onChange={(e) => e.target.files[0] && handleFile(e.target.files[0])}
+                    />
+                  </div>
+                )}
               </div>
             )}
 
@@ -1269,10 +1300,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <SubpageNav
-        current="editor"
-        extraLink={{ href: "/tools/form-bundle", label: t("formBundle") }}
-      />
+      <SiteNav current="editor" showLang={true} />
       {content}
     </main>
   );

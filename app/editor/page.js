@@ -3,6 +3,13 @@ import PhotoEditor from "@/components/PhotoEditor";
 import JsonLd from "@/components/JsonLd";
 import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
 
+export const metadata = {
+  title: "Photo & Signature Editor – Passport, PAN, Exam & Visa | PhotoReady India",
+  description:
+    "Make compliant Indian Passport, NSDL/UTI PAN, US/UK/Schengen Visa, UPSC, SSC, and NEET photos or draw/resize signatures with on-device AI background removal.",
+  alternates: { canonical: "/editor" },
+};
+
 export default function EditorPage() {
   const schemas = [
     buildWebAppSchema({

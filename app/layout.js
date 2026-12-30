@@ -6,9 +6,27 @@ import ScrollToTop from "@/components/ScrollToTop";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://photoreadyindia.com";
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "PhotoReady India – Instant Passport & PAN Photos",
-  description: "Upload your selfie. Get a perfect Indian passport, PAN card, or visa photo in seconds. AI background removal, exact size & print-ready A4 sheet — 100% free.",
+  description:
+    "Upload your selfie. Get a perfect Indian passport, PAN card, or visa photo in seconds. AI background removal, exact size & print-ready A4 sheet — 100% free.",
+  openGraph: {
+    type: "website",
+    siteName: "PhotoReady India",
+    locale: "en_IN",
+    title: "PhotoReady India – Instant Passport & PAN Photos",
+    description:
+      "Upload your selfie. Get a perfect Indian passport, PAN card, or visa photo in seconds. AI background removal, exact size & print-ready A4 sheet — 100% free.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PhotoReady India – Instant Passport & PAN Photos",
+    description:
+      "Free Indian Passport, PAN Card, Visa & Exam photo maker with on-device AI background removal and A4 print sheets.",
+  },
 };
 
 export default function RootLayout({ children }) {

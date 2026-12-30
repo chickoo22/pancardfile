@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildArticleSchema,
   buildBreadcrumbSchema,
   buildFaqSchema,
   buildHowToSchema,
+  buildOrganizationSchema,
   buildWebAppSchema,
+  buildWebSiteSchema,
   serializeJsonLd,
 } from "../lib/schema.js";
 
@@ -29,6 +32,23 @@ test("Schema builders produce valid Schema.org structures", () => {
   });
   assert.equal(howTo["@type"], "HowTo");
   assert.equal(howTo.step.length, 1);
+
+  const org = buildOrganizationSchema();
+  assert.equal(org["@type"], "Organization");
+  assert.equal(org.name, "PhotoReady India");
+
+  const site = buildWebSiteSchema();
+  assert.equal(site["@type"], "WebSite");
+  assert.ok(Array.isArray(site.inLanguage));
+
+  const article = buildArticleSchema({
+    title: "Test",
+    description: "Desc",
+    path: "/blog/test",
+    datePublished: "2026-12-01",
+  });
+  assert.equal(article["@type"], "Article");
+  assert.ok(article.image.endsWith("/opengraph-image"));
 });
 
 test("serializeJsonLd escapes '<' to prevent script tag breakout", () => {
