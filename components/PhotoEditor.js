@@ -142,89 +142,133 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
     openCamera(next);
   };
 
-  // Real-time green/red face alignment check while camera is open
+  // Real-time green/red face alignment check using MediaPipe BlazeFace (cross-browser, on-device)
   useEffect(() => {
     if (!cameraOpen) return;
     let cancelled = false;
+    let timer = null;
+    let mpDetector = null;
+
     const probeCanvas = document.createElement("canvas");
-    probeCanvas.width = 160;
-    probeCanvas.height = 120;
-    const detector =
-      typeof window !== "undefined" && "FaceDetector" in window
-        ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 })
-        : null;
+    probeCanvas.width = 320;
+    probeCanvas.height = 240;
 
-    const timer = setInterval(async () => {
-      const video = videoRef.current;
-      if (!video || video.readyState < 2 || !video.videoWidth || cancelled) return;
-
-      const ctx = probeCanvas.getContext("2d", { willReadFrequently: true });
-      ctx.drawImage(video, 0, 0, 160, 120);
-
-      // 1. Check lighting inside the central oval
-      const imgData = ctx.getImageData(50, 20, 60, 68).data;
-      let lumSum = 0;
-      let gradSum = 0;
-      const w = 60;
-      for (let i = 0; i < imgData.length; i += 4) {
-        lumSum += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+    const initAndRun = async () => {
+      try {
+        const { FilesetResolver, FaceDetector } = await import("@mediapipe/tasks-vision");
+        if (cancelled) return;
+        const vision = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+        if (cancelled) return;
+        mpDetector = await FaceDetector.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
+          },
+          runningMode: "IMAGE",
+          minDetectionConfidence: 0.6,
+        });
+      } catch {
+        // Fallback to native FaceDetector if available
+        if (typeof window !== "undefined" && "FaceDetector" in window) {
+          mpDetector = {
+            _native: new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }),
+            detect: async (canvas) => {
+              const faces = await mpDetector._native.detect(canvas);
+              return {
+                detections: faces.map((f) => ({
+                  boundingBox: {
+                    originX: f.boundingBox.x,
+                    originY: f.boundingBox.y,
+                    width: f.boundingBox.width,
+                    height: f.boundingBox.height,
+                  },
+                  keypoints: [],
+                })),
+              };
+            },
+          };
+        }
       }
-      const avgLum = lumSum / (imgData.length / 4);
-      if (avgLum < 48) {
-        if (!cancelled) setCamStatus({ aligned: false, hintKey: "camDark" });
+
+      if (cancelled) {
+        mpDetector?.close?.();
         return;
       }
 
-      // 2. Native FaceDetector when supported (Chrome/Edge)
-      if (detector) {
+      timer = setInterval(async () => {
+        const video = videoRef.current;
+        if (!video || video.readyState < 2 || !video.videoWidth || cancelled) return;
+
+        const ctx = probeCanvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, 320, 240);
+
+        // 1. Check lighting inside the oval region
+        const imgData = ctx.getImageData(100, 40, 120, 136).data;
+        let lumSum = 0;
+        for (let i = 0; i < imgData.length; i += 4) {
+          lumSum += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+        }
+        const avgLum = lumSum / (imgData.length / 4);
+        if (avgLum < 45) {
+          if (!cancelled) setCamStatus({ aligned: false, hintKey: "camDark" });
+          return;
+        }
+
+        if (!mpDetector) {
+          if (!cancelled) setCamStatus({ aligned: false, hintKey: "camCenter" });
+          return;
+        }
+
         try {
-          const faces = await detector.detect(probeCanvas);
+          const result = await mpDetector.detect(probeCanvas);
           if (cancelled) return;
-          if (!faces.length) {
+          const detections = result?.detections || [];
+          if (!detections.length) {
             setCamStatus({ aligned: false, hintKey: "camCenter" });
             return;
           }
-          const box = faces[0].boundingBox;
-          const cx = (box.x + box.width / 2) / 160;
-          const cy = (box.y + box.height / 2) / 120;
-          const relH = box.height / 120;
 
-          if (relH < 0.28) {
+          const box = detections[0].boundingBox;
+          const cx = (box.originX + box.width / 2) / 320;
+          const cy = (box.originY + box.height / 2) / 240;
+          const relH = box.height / 240;
+
+          // Check keypoints (eyes & mouth) when available so partial faces / forehead-only don't pass
+          const kps = detections[0].keypoints || [];
+          let keypointsInOval = true;
+          if (kps.length >= 4) {
+            const [rightEye, leftEye, , mouth] = kps;
+            const eyesOk =
+              rightEye.y >= 0.22 &&
+              rightEye.y <= 0.52 &&
+              leftEye.y >= 0.22 &&
+              leftEye.y <= 0.52 &&
+              Math.abs(rightEye.x - 0.5) <= 0.15 &&
+              Math.abs(leftEye.x - 0.5) <= 0.15;
+            const mouthOk = mouth.y >= 0.4 && mouth.y <= 0.72 && Math.abs(mouth.x - 0.5) <= 0.14;
+            keypointsInOval = eyesOk && mouthOk;
+          }
+
+          if (relH < 0.3) {
             setCamStatus({ aligned: false, hintKey: "camCloser" });
-          } else if (relH > 0.72) {
+          } else if (relH > 0.65) {
             setCamStatus({ aligned: false, hintKey: "camBack" });
-          } else if (Math.abs(cx - 0.5) > 0.12 || cy < 0.26 || cy > 0.6) {
+          } else if (!keypointsInOval || Math.abs(cx - 0.5) > 0.09 || cy < 0.31 || cy > 0.52) {
             setCamStatus({ aligned: false, hintKey: "camCenter" });
           } else {
             setCamStatus({ aligned: true, hintKey: "camPerfect" });
           }
-          return;
         } catch {
-          // fall through to canvas heuristic
+          if (!cancelled) setCamStatus({ aligned: false, hintKey: "camCenter" });
         }
-      }
+      }, 200);
+    };
 
-      // 3. Cross-browser fallback: check facial feature contrast inside oval vs outer margins
-      for (let y = 0; y < 67; y++) {
-        for (let x = 0; x < w - 1; x++) {
-          const idx = (y * w + x) * 4;
-          const right = idx + 4;
-          gradSum += Math.abs(imgData[idx] - imgData[right]) + Math.abs(imgData[idx + 1] - imgData[right + 1]);
-        }
-      }
-      const avgContrast = gradSum / (67 * (w - 1));
-      if (!cancelled) {
-        setCamStatus(
-          avgContrast >= 8
-            ? { aligned: true, hintKey: "camPerfect" }
-            : { aligned: false, hintKey: "camCenter" }
-        );
-      }
-    }, 220);
+    initAndRun();
 
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
+      mpDetector?.close?.();
     };
   }, [cameraOpen]);
 
