@@ -3,6 +3,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BG_COLORS, DOC_SPECS, resolveBgColor, resolveDocType } from "@/lib/doc-specs";
+import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
 import { LangToggle, useLang } from "@/components/LangProvider";
 
 const MAX_UPLOAD_MB = 10;
@@ -246,18 +247,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
     }
 
     const res = await fetch("/api/process-photo", { method: "POST", body: form });
-    const rawText = await res.text();
-    let data = {};
-    try {
-      data = JSON.parse(rawText);
-    } catch {
-      throw new Error(
-        res.ok
-          ? "Invalid server response."
-          : `Server error (${res.status}). Try a smaller photo or retry.`
-      );
-    }
-    if (!res.ok) throw new Error(data.error || "Processing failed");
+    const data = await parseJsonResponse(res);
 
     const warnings = [existingBgWarning];
     if (data.withinLimit === false) {
@@ -295,36 +285,6 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
       img.onerror = () => {
         URL.revokeObjectURL(url);
         resolve(null);
-      };
-      img.src = url;
-    });
-
-  const shrinkBlobForUpload = (blob, maxDim = 1400) =>
-    new Promise((resolve) => {
-      if (blob.size <= 2.5 * 1024 * 1024) {
-        resolve(blob);
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-        const w = Math.max(1, Math.round(img.naturalWidth * scale));
-        const h = Math.max(1, Math.round(img.naturalHeight * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        canvas.toBlob(
-          (out) => resolve(out && out.size < blob.size ? out : blob),
-          "image/webp",
-          0.92
-        );
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(blob);
       };
       img.src = url;
     });
@@ -1273,19 +1233,46 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                 )}
 
                 <div className="px-6 pb-6 space-y-3">
-                  <a href={processedUrl} download={`${docType.toLowerCase().replace(/\s+/g, "-")}-photo.jpg`}
-                    className="block w-full text-center bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl transition-colors">
-                    ⬇ Download Photo ({docType})
+                  <a
+                    href={processedUrl}
+                    download={`${docType.toLowerCase().replace(/\s+/g, "-")}-photo.jpg`}
+                    aria-disabled={isReframing}
+                    onClick={(e) => isReframing && e.preventDefault()}
+                    className={`block w-full text-center font-bold py-3.5 rounded-xl transition-colors ${
+                      isReframing
+                        ? "bg-green-400 text-white cursor-wait pointer-events-none"
+                        : "bg-green-600 hover:bg-green-700 text-white"
+                    }`}
+                  >
+                    {isReframing ? "⏳ Updating file…" : `⬇ Download Photo (${docType})`}
                   </a>
                   {printUrl && (
-                    <a href={printUrl} download="print-layout-a4.jpg"
-                      className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-colors">
+                    <a
+                      href={printUrl}
+                      download="print-layout-a4.jpg"
+                      aria-disabled={isReframing}
+                      onClick={(e) => isReframing && e.preventDefault()}
+                      className={`block w-full text-center font-bold py-3.5 rounded-xl transition-colors ${
+                        isReframing
+                          ? "bg-blue-400 text-white cursor-wait pointer-events-none"
+                          : "bg-blue-600 hover:bg-blue-700 text-white"
+                      }`}
+                    >
                       🖨️ Download A4 Print Layout ({resultMeta?.printCount ?? 8} photos)
                     </a>
                   )}
                   {print4x6Url && (
-                    <a href={print4x6Url} download="print-layout-4x6.jpg"
-                      className="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition-colors">
+                    <a
+                      href={print4x6Url}
+                      download="print-layout-4x6.jpg"
+                      aria-disabled={isReframing}
+                      onClick={(e) => isReframing && e.preventDefault()}
+                      className={`block w-full text-center font-bold py-3.5 rounded-xl transition-colors ${
+                        isReframing
+                          ? "bg-indigo-400 text-white cursor-wait pointer-events-none"
+                          : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                      }`}
+                    >
                       🖼️ Download 4×6&quot; Studio Sheet ({resultMeta?.print4x6Count ?? 6} photos)
                     </a>
                   )}

@@ -16,18 +16,27 @@ function loadImage(url) {
   });
 }
 
-async function renderToJpegBytes(url, maxDim, quality) {
+async function renderToJpegBytes(url, maxDim, quality, rotation = 0) {
   const img = await loadImage(url);
-  const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-  const w = Math.max(1, Math.round(img.naturalWidth * scale));
-  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+  const swap = rotation === 90 || rotation === 270;
+  const srcW = swap ? img.naturalHeight : img.naturalWidth;
+  const srcH = swap ? img.naturalWidth : img.naturalHeight;
+  const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate((rotation * Math.PI) / 180);
+  const drawW = swap ? h : w;
+  const drawH = swap ? w : h;
+  ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
   return new Uint8Array(await blob.arrayBuffer());
@@ -60,6 +69,7 @@ export default function ImageToPdfPage() {
       id: `${Date.now()}-${idx}-${file.name}`,
       name: file.name,
       url: URL.createObjectURL(file),
+      rotation: 0,
     }));
     setItems((prev) => [...prev, ...next]);
     setPdfUrl(null);
@@ -73,6 +83,13 @@ export default function ImageToPdfPage() {
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
+    setPdfUrl(null);
+  };
+
+  const rotateItem = (id) => {
+    setItems((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, rotation: ((i.rotation || 0) + 90) % 360 } : i))
+    );
     setPdfUrl(null);
   };
 
@@ -103,7 +120,7 @@ export default function ImageToPdfPage() {
       for (const { maxDim, quality } of attempts) {
         const doc = await PDFDocument.create();
         for (const item of items) {
-          const jpgBytes = await renderToJpegBytes(item.url, maxDim, quality);
+          const jpgBytes = await renderToJpegBytes(item.url, maxDim, quality, item.rotation || 0);
           const embedded = await doc.embedJpg(jpgBytes);
           const a4W = 595.28;
           const a4H = 841.89;
@@ -214,10 +231,16 @@ export default function ImageToPdfPage() {
                 <div key={item.id} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg p-2.5">
                   <div className="flex items-center gap-3 min-w-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.url} alt={item.name} className="w-10 h-10 object-cover rounded border border-gray-200" />
+                    <img
+                      src={item.url}
+                      alt={item.name}
+                      style={{ transform: `rotate(${item.rotation || 0}deg)` }}
+                      className="w-10 h-10 object-cover rounded border border-gray-200 transition-transform"
+                    />
                     <span className="text-xs font-medium text-gray-700 truncate">Page {idx + 1}: {item.name}</span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onClick={() => rotateItem(item.id)} title="Rotate 90°" className="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100">↻</button>
                     <button type="button" onClick={() => moveItem(idx, -1)} className="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100">↑</button>
                     <button type="button" onClick={() => moveItem(idx, 1)} className="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100">↓</button>
                     <button type="button" onClick={() => removeItem(item.id)} className="px-2 py-1 text-xs border rounded bg-white text-red-600 hover:bg-red-50">✕</button>

@@ -2,6 +2,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { createZipBytes } from "@/lib/zip";
+import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
 import { LangToggle, useLang } from "@/components/LangProvider";
 import JsonLd from "@/components/JsonLd";
 import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
@@ -75,13 +76,12 @@ export default function FormBundlePage() {
         // fall back to original if model fails
       }
     }
+    upload = await shrinkBlobForUpload(upload, 1400);
     const form = new FormData();
     form.append("photo", upload, "upload.png");
     form.append("docType", docType);
     const res = await fetch("/api/process-photo", { method: "POST", body: form });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Processing failed");
-    return data;
+    return parseJsonResponse(res);
   };
 
   const onPhotoChange = async (file) => {

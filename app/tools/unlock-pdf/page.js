@@ -200,6 +200,9 @@ export default function UnlockPdfPage() {
             >
               ⬇ Download Unlocked PDF ({outKb} KB)
             </a>
+            <Link href="/tools/pdf-compressor" className="inline-block text-xs text-blue-700 font-semibold hover:underline">
+              Over 300 KB? Compress with PDF Compressor →
+            </Link>
           </div>
         )}
       </div>

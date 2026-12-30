@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import Link from "next/link";
+import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
 import JsonLd from "@/components/JsonLd";
 import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
 
@@ -24,16 +25,16 @@ export default function ImageResizerPage() {
     setError(null);
     setLoading(true);
     try {
+      const upload = await shrinkBlobForUpload(file, 2200);
       const form = new FormData();
-      form.append("image", file);
+      form.append("image", upload, "document.webp");
       form.append("maxKb", String(maxKb));
       if (maxWidth) form.append("maxWidth", maxWidth);
       if (maxHeight) form.append("maxHeight", maxHeight);
       form.append("exactDimensions", String(exactDimensions));
 
       const res = await fetch("/api/resize-image", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Resize failed");
+      const data = await parseJsonResponse(res);
       setResult(data);
     } catch (err) {
       setError(err.message);

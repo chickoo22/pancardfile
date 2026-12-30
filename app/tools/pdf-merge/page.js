@@ -183,8 +183,11 @@ export default function PdfMergePage() {
         </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
-            ⚠️ {error}
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700 flex flex-wrap items-center justify-between gap-2">
+            <span>⚠️ {error}</span>
+            <Link href="/tools/unlock-pdf" className="text-xs font-semibold text-blue-700 underline">
+              Unlock password-protected PDF →
+            </Link>
           </div>
         )}
 
