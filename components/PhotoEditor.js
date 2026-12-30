@@ -61,11 +61,15 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   const [zoom, setZoom] = useState(1);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
+  const [userAdjusted, setUserAdjusted] = useState(false);
   const [isReframing, setIsReframing] = useState(false);
 
   const fileRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const liveCanvasRef = useRef(null);
+  const cutoutImgRef = useRef(null);
+  const syncTimerRef = useRef(null);
   const spec = DOC_SPECS[docType] || DOC_SPECS["Indian Passport"];
 
   useEffect(() => {
@@ -196,6 +200,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
     setOffsetY(0);
     setBrightness(1);
     setContrast(1);
+    setUserAdjusted(false);
     setOriginalUrl(URL.createObjectURL(file));
     setStage("processing");
     setStatusText(
@@ -222,6 +227,15 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
       const dims = await readBlobDimensions(upload);
       setCutoutDims(dims);
 
+      const objUrl = URL.createObjectURL(upload);
+      const decoded = new Image();
+      decoded.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        cutoutImgRef.current = decoded;
+      };
+      decoded.onerror = () => URL.revokeObjectURL(objUrl);
+      decoded.src = objUrl;
+
       setStatusText("Cropping, resizing to 300 DPI, and building print sheets…");
       await sendToServer(upload, docType, bgColor, null, localBgWarning, {
         enabled: useStamp,
@@ -234,6 +248,156 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
       setStage("upload");
     }
   }, [docType, bgColor, spec.isSignature, useStamp, stampName, stampDate, sendToServer]);
+
+  const scheduleServerSync = useCallback(
+    (nextZoom, nextOffsetX, nextOffsetY, nextBrightness, nextContrast) => {
+      if (!cutoutBlob || !cutoutDims) return;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(async () => {
+        setIsReframing(true);
+        setError(null);
+        try {
+          const targetAspect = spec.isCustom && customH > 0 ? customW / customH : spec.w / spec.h;
+          const crop = computeNormalizedCrop(
+            cutoutDims.w,
+            cutoutDims.h,
+            targetAspect,
+            nextZoom,
+            nextOffsetX,
+            nextOffsetY
+          );
+          const form = new FormData();
+          form.append("photo", cutoutBlob, "photo.png");
+          form.append("docType", docType);
+          form.append("bgColor", bgColor);
+          if (DOC_SPECS[docType]?.isCustom) {
+            form.append("customW", String(customW));
+            form.append("customH", String(customH));
+            form.append("customMinKb", String(customMinKb));
+            form.append("customMaxKb", String(customMaxKb));
+          }
+          form.append("dpi", String(dpi));
+          form.append("brightness", String(nextBrightness));
+          form.append("contrast", String(nextContrast));
+          form.append("crop", JSON.stringify(crop));
+          if (useStamp) {
+            if (stampName) form.append("stampName", stampName);
+            if (stampDate) form.append("stampDate", stampDate);
+          }
+          const res = await fetch("/api/process-photo", { method: "POST", body: form });
+          const data = await res.json();
+          if (res.ok) {
+            setProcessedUrl(data.processedUrl);
+            setPrintUrl(data.printUrl);
+            setPrint4x6Url(data.print4x6Url || null);
+            setResultMeta({
+              sizeKb: data.sizeKb,
+              minKb: data.minKb,
+              maxKb: data.maxKb,
+              withinLimit: data.withinLimit,
+              belowMin: data.belowMin,
+              qualityChecks: data.qualityChecks || null,
+              dimensions: data.dimensions,
+              printCount: data.printCount ?? 8,
+              print4x6Count: data.print4x6Count ?? 0,
+              isSignature: Boolean(data.isSignature),
+            });
+          }
+        } catch {
+          // ignore transient sync error; Apply button remains available
+        } finally {
+          setIsReframing(false);
+        }
+      }, 350);
+    },
+    [
+      cutoutBlob,
+      cutoutDims,
+      spec.isCustom,
+      spec.w,
+      spec.h,
+      customW,
+      customH,
+      customMinKb,
+      customMaxKb,
+      docType,
+      bgColor,
+      dpi,
+      useStamp,
+      stampName,
+      stampDate,
+    ]
+  );
+
+  // Instant 60fps live canvas preview whenever any slider or bgColor changes
+  useEffect(() => {
+    if (stage !== "done" || !userAdjusted || !liveCanvasRef.current || !cutoutImgRef.current || !cutoutDims) {
+      return;
+    }
+    const canvas = liveCanvasRef.current;
+    const img = cutoutImgRef.current;
+    const targetAspect = spec.isCustom && customH > 0 ? customW / customH : spec.w / spec.h;
+    const previewH = 300;
+    const previewW = Math.max(80, Math.round(previewH * targetAspect));
+    canvas.width = previewW;
+    canvas.height = previewH;
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = BG_COLORS[bgColor]?.hex || "#ffffff";
+    ctx.fillRect(0, 0, previewW, previewH);
+
+    const crop = computeNormalizedCrop(cutoutDims.w, cutoutDims.h, targetAspect, zoom, offsetX, offsetY);
+    ctx.save();
+    ctx.filter = `brightness(${brightness}) contrast(${contrast})`;
+    ctx.drawImage(
+      img,
+      crop.x * cutoutDims.w,
+      crop.y * cutoutDims.h,
+      crop.w * cutoutDims.w,
+      crop.h * cutoutDims.h,
+      0,
+      0,
+      previewW,
+      previewH
+    );
+    ctx.restore();
+
+    if (useStamp && !spec.isSignature && (stampName.trim() || stampDate.trim())) {
+      const stripH = Math.round(previewH * 0.15);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, previewH - stripH, previewW, stripH);
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "center";
+      ctx.font = "bold 12px Arial, sans-serif";
+      const lines = [stampName.trim(), stampDate.trim()].filter(Boolean);
+      if (lines.length === 2) {
+        ctx.fillText(lines[0], previewW / 2, previewH - stripH + 17);
+        ctx.font = "11px Arial, sans-serif";
+        ctx.fillText(lines[1], previewW / 2, previewH - stripH + 34);
+      } else {
+        ctx.fillText(lines[0], previewW / 2, previewH - Math.round(stripH * 0.35));
+      }
+    }
+  }, [
+    stage,
+    userAdjusted,
+    zoom,
+    offsetX,
+    offsetY,
+    brightness,
+    contrast,
+    bgColor,
+    useStamp,
+    stampName,
+    stampDate,
+    cutoutDims,
+    spec.isCustom,
+    spec.w,
+    spec.h,
+    spec.isSignature,
+    customW,
+    customH,
+  ]);
 
   const handleApplyCrop = async () => {
     if (!cutoutBlob || !cutoutDims) return;
@@ -263,11 +427,13 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
 
   const handleAutoFrame = async () => {
     if (!cutoutBlob) return;
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     setZoom(1);
     setOffsetX(0);
     setOffsetY(0);
     setBrightness(1);
     setContrast(1);
+    setUserAdjusted(false);
     setIsReframing(true);
     setError(null);
     try {
@@ -308,6 +474,9 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   };
 
   const resetUpload = () => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    cutoutImgRef.current = null;
+    setUserAdjusted(false);
     setStage("upload");
     setProcessedUrl(null);
     setPrintUrl(null);
@@ -555,8 +724,8 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
             )}
 
             <div className="bg-green-50 rounded-xl border border-green-200 p-5 text-xs text-green-800 space-y-1">
-              <div className="font-semibold text-sm mb-1">🎉 Free Download</div>
-              <div>Includes both the single {docType} photo and the 8-photo A4 print sheet.</div>
+              <div className="font-semibold text-sm mb-1">Free Download</div>
+              <div>Includes the single {docType} photo, A4 sheet, and 4×6 studio sheet.</div>
             </div>
 
             {/* SPECS BOX */}
@@ -721,7 +890,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
             {stage === "processing" && (
               <div className="bg-white rounded-xl border border-gray-200 p-10 text-center">
                 <div className="text-4xl mb-4 animate-spin-slow inline-block">⚙️</div>
-                <div className="font-semibold mb-2">AI is processing your photo…</div>
+                <div className="font-semibold mb-2">Processing your photo…</div>
                 <div className="text-sm text-gray-500">{statusText}</div>
                 {originalUrl && (
                   <div className="mt-6">
@@ -736,7 +905,9 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
             {stage === "done" && processedUrl && (
               <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-                  <span className="font-semibold text-sm">Your Photo is Ready</span>
+                  <span className="font-semibold text-sm">
+                    Your Photo is Ready {isReframing ? "· Syncing…" : ""}
+                  </span>
                   <button
                     type="button"
                     onClick={resetUpload}
@@ -745,6 +916,11 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                     ↩ Re-upload
                   </button>
                 </div>
+                {warning && (
+                  <div className="mx-6 mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+                    ⚠️ {warning}
+                  </div>
+                )}
                 <div className="p-6 flex gap-6 items-start">
                   <div className="flex-1 text-center">
                     <div className="text-xs text-gray-400 mb-2">Original</div>
@@ -752,9 +928,18 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                     <img src={originalUrl} alt="Original" className="max-h-48 mx-auto rounded-lg object-cover border border-gray-200" />
                   </div>
                   <div className="flex-1 text-center">
-                    <div className="text-xs text-gray-400 mb-2">Processed ✨</div>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={processedUrl} alt="Processed" className="max-h-48 mx-auto rounded-lg object-cover border border-gray-200" />
+                    <div className="text-xs text-gray-400 mb-2">
+                      {userAdjusted ? "Live Preview" : "Processed"}
+                    </div>
+                    {userAdjusted ? (
+                      <canvas
+                        ref={liveCanvasRef}
+                        className="max-h-48 mx-auto rounded-lg border border-gray-200"
+                      />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={processedUrl} alt="Processed" className="max-h-48 mx-auto rounded-lg object-cover border border-gray-200" />
+                    )}
                     {resultMeta && (
                       <div className={`mt-2 text-xs font-medium ${resultMeta.withinLimit && !resultMeta.belowMin ? "text-green-700" : "text-amber-700"}`}>
                         {resultMeta.sizeKb} KB / {resultMeta.maxKb} KB max · {resultMeta.dimensions?.w}×{resultMeta.dimensions?.h} px
@@ -767,7 +952,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                 {cutoutDims && (
                   <div className="mx-6 mb-5 p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-gray-700">Adjust Framing &amp; Lighting (Optional)</span>
+                      <span className="text-xs font-semibold text-gray-700">Adjust Framing &amp; Lighting (Live Preview)</span>
                       <button
                         type="button"
                         onClick={handleAutoFrame}
@@ -786,7 +971,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                           max="2.5"
                           step="0.1"
                           value={zoom}
-                          onChange={(e) => setZoom(parseFloat(e.target.value))}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setZoom(val);
+                            setUserAdjusted(true);
+                            scheduleServerSync(val, offsetX, offsetY, brightness, contrast);
+                          }}
                           className="w-full mt-1"
                         />
                       </label>
@@ -798,7 +988,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                           max="100"
                           step="5"
                           value={offsetX}
-                          onChange={(e) => setOffsetX(parseInt(e.target.value, 10))}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            setOffsetX(val);
+                            setUserAdjusted(true);
+                            scheduleServerSync(zoom, val, offsetY, brightness, contrast);
+                          }}
                           className="w-full mt-1"
                         />
                       </label>
@@ -810,7 +1005,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                           max="100"
                           step="5"
                           value={offsetY}
-                          onChange={(e) => setOffsetY(parseInt(e.target.value, 10))}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            setOffsetY(val);
+                            setUserAdjusted(true);
+                            scheduleServerSync(zoom, offsetX, val, brightness, contrast);
+                          }}
                           className="w-full mt-1"
                         />
                       </label>
@@ -824,7 +1024,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                           max="1.4"
                           step="0.05"
                           value={brightness}
-                          onChange={(e) => setBrightness(parseFloat(e.target.value))}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setBrightness(val);
+                            setUserAdjusted(true);
+                            scheduleServerSync(zoom, offsetX, offsetY, val, contrast);
+                          }}
                           className="w-full mt-1"
                         />
                       </label>
@@ -836,7 +1041,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                           max="1.5"
                           step="0.05"
                           value={contrast}
-                          onChange={(e) => setContrast(parseFloat(e.target.value))}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setContrast(val);
+                            setUserAdjusted(true);
+                            scheduleServerSync(zoom, offsetX, offsetY, brightness, val);
+                          }}
                           className="w-full mt-1"
                         />
                       </label>

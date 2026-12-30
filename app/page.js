@@ -72,7 +72,7 @@ export default function Home() {
       <section className="bg-gradient-to-br from-blue-700 to-blue-900 text-white py-20 px-6 text-center">
         <div className="max-w-3xl mx-auto">
           <div className="inline-block bg-blue-600 text-blue-100 text-xs font-semibold px-3 py-1 rounded-full mb-4">
-            ⚡ Ready in 30 seconds
+            300 DPI · No Watermarks
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
             Instant Indian Passport &amp;<br />PAN Card Photos
@@ -147,8 +147,8 @@ export default function Home() {
       {/* FREE BANNER */}
       <section className="py-14 px-6">
         <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-2xl font-bold mb-4">100% Free to Use</h2>
-          <p className="text-gray-500 mb-6">No sign-up or payment required. Download your single photo and 8-photo A4 print sheet right away.</p>
+          <h2 className="text-2xl font-bold mb-4">Free, Private, Ready to Print</h2>
+          <p className="text-gray-500 mb-6">No sign-up or payment required. Download your single photo and A4 or 4×6 print sheet right away.</p>
           <Link href="/editor" className="inline-block bg-blue-700 text-white px-8 py-3.5 rounded-xl font-semibold hover:bg-blue-800 transition-colors">
             Make Your Photo Now →
           </Link>
