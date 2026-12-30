@@ -1,0 +1,208 @@
+"use client";
+import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { PDFDocument } from "pdf-lib";
+import JsonLd from "@/components/JsonLd";
+import { buildBreadcrumbSchema, buildWebAppSchema } from "@/lib/schema";
+
+export default function UnlockPdfPage() {
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [password, setPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [outUrl, setOutUrl] = useState(null);
+  const [outKb, setOutKb] = useState(null);
+  const [pageCount, setPageCount] = useState(0);
+  const [error, setError] = useState(null);
+  const fileRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (outUrl) URL.revokeObjectURL(outUrl);
+    };
+  }, [outUrl]);
+
+  const onSelectFile = (file) => {
+    if (!file || file.type !== "application/pdf") {
+      setError("Please select a valid PDF file.");
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      setError("PDF exceeds the 50MB browser limit.");
+      return;
+    }
+    setError(null);
+    setOutUrl(null);
+    setSelectedFile(file);
+  };
+
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    if (!selectedFile) return;
+
+    setUnlocking(true);
+    setError(null);
+    setOutUrl(null);
+
+    try {
+      const pdfBytes = new Uint8Array(await selectedFile.arrayBuffer());
+      const pdfjsLib = await import("pdfjs-dist");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+      const srcPdf = await pdfjsLib.getDocument({
+        data: pdfBytes,
+        password: password || undefined,
+      }).promise;
+
+      const outDoc = await PDFDocument.create();
+      for (let pageNum = 1; pageNum <= srcPdf.numPages; pageNum++) {
+        const page = await srcPdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+        const jpgBytes = new Uint8Array(await blob.arrayBuffer());
+        const embedded = await outDoc.embedJpg(jpgBytes);
+
+        const baseVp = page.getViewport({ scale: 1 });
+        const outPage = outDoc.addPage([baseVp.width, baseVp.height]);
+        outPage.drawImage(embedded, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+      }
+
+      const finalBytes = await outDoc.save();
+      const blob = new Blob([finalBytes], { type: "application/pdf" });
+      setOutUrl(URL.createObjectURL(blob));
+      setOutKb(Math.round(finalBytes.length / 1024));
+      setPageCount(srcPdf.numPages);
+      setPassword(""); // clear password from state immediately
+    } catch (err) {
+      if (err?.name === "PasswordException") {
+        setError("Incorrect or missing PDF password. Please check and try again.");
+      } else {
+        setError(err.message || "Could not unlock PDF.");
+      }
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      <JsonLd
+        data={[
+          buildWebAppSchema({
+            name: "Unlock Authorized PDF",
+            description: "Remove password protection from your own e-Aadhaar or bank statement locally in your browser.",
+            path: "/tools/unlock-pdf",
+          }),
+          buildBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Tools", path: "/tools" },
+            { name: "Unlock PDF", path: "/tools/unlock-pdf" },
+          ]),
+        ]}
+      />
+      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+        <Link href="/" className="text-blue-700 font-bold text-lg">📷 PhotoReady India</Link>
+        <div className="flex items-center gap-4 text-sm">
+          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">All Tools</Link>
+          <Link href="/editor" className="text-blue-700 font-semibold hover:underline">Photo &amp; Signature</Link>
+        </div>
+      </nav>
+
+      <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold mb-1">🔓 Unlock Authorized PDF (e-Aadhaar / Bank Statement)</h1>
+          <p className="text-sm text-gray-500">
+            Remove password protection from PDFs you are authorized to open so government portals accept them. Runs 100% in your browser — neither your PDF nor your password leaves your device.
+          </p>
+        </div>
+
+        <form onSubmit={handleUnlock} className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => !unlocking && fileRef.current?.click()}
+            onKeyDown={(e) => !unlocking && (e.key === "Enter" || e.key === " ") && fileRef.current?.click()}
+            className="upload-zone rounded-xl p-8 text-center cursor-pointer"
+          >
+            <div className="text-4xl mb-2">🔐</div>
+            <div className="font-semibold text-sm mb-1">
+              {selectedFile ? `Selected: ${selectedFile.name}` : "Click to choose password-protected PDF"}
+            </div>
+            <div className="text-xs text-gray-400">Max 50MB · Processed locally in your browser</div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              onChange={(e) => e.target.files?.[0] && onSelectFile(e.target.files[0])}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="pdf-password" className="block text-sm font-semibold mb-1">
+              PDF Password
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="pdf-password"
+                type={showPwd ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your authorized PDF password"
+                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((s) => !s)}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                {showPwd ? "Hide" : "Show"}
+              </button>
+            </div>
+            <p className="text-xs text-gray-400 mt-1">
+              Tip: e-Aadhaar password is usually the first 4 letters of your name (CAPS) + birth year (e.g. RAHU1998).
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!selectedFile || unlocking}
+            className="w-full bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors"
+          >
+            {unlocking ? "Unlocking locally in browser…" : "Unlock & Create Clean PDF"}
+          </button>
+        </form>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+            ⚠️ {error}
+          </div>
+        )}
+
+        {outUrl && (
+          <div className="bg-white rounded-xl border border-gray-200 p-6 text-center space-y-3">
+            <div className="text-sm font-semibold text-green-700">
+              ✅ Unlocked PDF Ready ({pageCount} pages · {outKb} KB)
+            </div>
+            <a
+              href={outUrl}
+              download={`unlocked-${selectedFile?.name || "document.pdf"}`}
+              className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition-colors"
+            >
+              ⬇ Download Unlocked PDF ({outKb} KB)
+            </a>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

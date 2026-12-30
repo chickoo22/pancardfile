@@ -1,0 +1,962 @@
+"use client";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { BG_COLORS, DOC_SPECS, resolveBgColor, resolveDocType } from "@/lib/doc-specs";
+import { LangToggle, useLang } from "@/components/LangProvider";
+
+const MAX_UPLOAD_MB = 10;
+
+function computeNormalizedCrop(imgW, imgH, targetAspect, zoom, offsetX, offsetY) {
+  const imgAspect = imgW / imgH;
+  let baseW = 1;
+  let baseH = 1;
+  if (imgAspect > targetAspect) {
+    baseW = targetAspect / imgAspect;
+  } else {
+    baseH = imgAspect / targetAspect;
+  }
+  const w = baseW / zoom;
+  const h = baseH / zoom;
+  const maxShiftX = 1 - w;
+  const maxShiftY = 1 - h;
+  const x = Math.max(0, Math.min(maxShiftX, ((offsetX + 100) / 200) * maxShiftX));
+  const y = Math.max(0, Math.min(maxShiftY, ((offsetY + 100) / 200) * maxShiftY));
+  return { x, y, w, h };
+}
+
+export default function PhotoEditor({ initialType = null, compact = false }) {
+  const { t } = useLang();
+  const params = useSearchParams();
+  const initType = resolveDocType(initialType || params.get("type"));
+
+  const [docType, setDocType] = useState(initType);
+  const [bgColor, setBgColor] = useState(() => resolveBgColor(null, initType));
+  const [stage, setStage] = useState("upload"); // upload | processing | done
+  const [statusText, setStatusText] = useState("");
+  const [originalUrl, setOriginalUrl] = useState(null);
+  const [cutoutBlob, setCutoutBlob] = useState(null);
+  const [cutoutDims, setCutoutDims] = useState(null);
+  const [processedUrl, setProcessedUrl] = useState(null);
+  const [printUrl, setPrintUrl] = useState(null);
+  const [print4x6Url, setPrint4x6Url] = useState(null);
+  const [resultMeta, setResultMeta] = useState(null);
+  const [useStamp, setUseStamp] = useState(false);
+  const [stampName, setStampName] = useState("");
+  const [stampDate, setStampDate] = useState("");
+  const [customW, setCustomW] = useState(200);
+  const [customH, setCustomH] = useState(250);
+  const [customMinKb, setCustomMinKb] = useState(10);
+  const [customMaxKb, setCustomMaxKb] = useState(50);
+  const [dpi, setDpi] = useState(() => DOC_SPECS[initType]?.dpi || 300);
+  const [brightness, setBrightness] = useState(1);
+  const [contrast, setContrast] = useState(1);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [error, setError] = useState(null);
+  const [warning, setWarning] = useState(null);
+  const [bgWarning, setBgWarning] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Interactive framing controls (applied on demand using cached cutoutBlob)
+  const [zoom, setZoom] = useState(1);
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+  const [isReframing, setIsReframing] = useState(false);
+
+  const fileRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const spec = DOC_SPECS[docType] || DOC_SPECS["Indian Passport"];
+
+  useEffect(() => {
+    return () => {
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+    };
+  }, [originalUrl]);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((tr) => tr.stop());
+      }
+    };
+  }, []);
+
+  const openCamera = async () => {
+    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("Camera is not supported in this browser. Please upload a photo from your gallery.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      });
+    } catch {
+      setError("Could not access camera. Please allow camera permission or upload a photo.");
+    }
+  };
+
+  const sendToServer = useCallback(async (blob, type, bg, crop = null, existingBgWarning = null, stamp = null) => {
+    const form = new FormData();
+    form.append("photo", blob, "photo.png");
+    form.append("docType", type);
+    form.append("bgColor", bg);
+    if (DOC_SPECS[type]?.isCustom) {
+      form.append("customW", String(customW));
+      form.append("customH", String(customH));
+      form.append("customMinKb", String(customMinKb));
+      form.append("customMaxKb", String(customMaxKb));
+    }
+    form.append("dpi", String(dpi));
+    form.append("brightness", String(brightness));
+    form.append("contrast", String(contrast));
+    if (crop) {
+      form.append("crop", JSON.stringify(crop));
+    }
+    if (stamp?.enabled) {
+      if (stamp.name) form.append("stampName", stamp.name);
+      if (stamp.date) form.append("stampDate", stamp.date);
+    }
+
+    const res = await fetch("/api/process-photo", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Processing failed");
+
+    const warnings = [existingBgWarning];
+    if (data.withinLimit === false) {
+      warnings.push(`The photo is ${data.sizeKb}KB, above the ${data.maxKb}KB limit for ${type}.`);
+    } else if (data.belowMin) {
+      warnings.push(`The photo is ${data.sizeKb}KB, below the ${data.minKb}KB minimum for ${type}.`);
+    }
+
+    setProcessedUrl(data.processedUrl);
+    setPrintUrl(data.printUrl);
+    setPrint4x6Url(data.print4x6Url || null);
+    setResultMeta({
+      sizeKb: data.sizeKb,
+      minKb: data.minKb,
+      maxKb: data.maxKb,
+      withinLimit: data.withinLimit,
+      belowMin: data.belowMin,
+      qualityChecks: data.qualityChecks || null,
+      dimensions: data.dimensions,
+      printCount: data.printCount ?? 8,
+      print4x6Count: data.print4x6Count ?? 0,
+      isSignature: Boolean(data.isSignature),
+    });
+    setWarning(warnings.filter(Boolean).join(" ") || null);
+  }, [customW, customH, customMinKb, customMaxKb, dpi, brightness, contrast]);
+
+  const readBlobDimensions = (blob) =>
+    new Promise((resolve) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve({ w: img.naturalWidth, h: img.naturalHeight });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    });
+
+  const handleFile = useCallback(async (file) => {
+    if (!file || !file.type.startsWith("image/")) {
+      setError("Please upload a valid image file (JPG, PNG, WEBP).");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setError(`That photo is larger than ${MAX_UPLOAD_MB}MB. Please choose a smaller one.`);
+      return;
+    }
+    setError(null);
+    setWarning(null);
+    setBgWarning(null);
+    setZoom(1);
+    setOffsetX(0);
+    setOffsetY(0);
+    setBrightness(1);
+    setContrast(1);
+    setOriginalUrl(URL.createObjectURL(file));
+    setStage("processing");
+    setStatusText(
+      spec.isSignature
+        ? "Resizing and compressing signature…"
+        : "Removing background on your device (first run downloads the AI model)…"
+    );
+
+    try {
+      let upload = file;
+      let localBgWarning = null;
+      if (!spec.isSignature) {
+        try {
+          const { removeBackground } = await import("@imgly/background-removal");
+          upload = await removeBackground(file, { output: { format: "image/png" } });
+        } catch (bgErr) {
+          console.warn("Background removal failed, using original:", bgErr);
+          localBgWarning = "We couldn't remove the background automatically, so your original background was kept. Retake the photo against a plain white wall, or try again.";
+        }
+      }
+
+      setBgWarning(localBgWarning);
+      setCutoutBlob(upload);
+      const dims = await readBlobDimensions(upload);
+      setCutoutDims(dims);
+
+      setStatusText("Cropping, resizing to 300 DPI, and building print sheets…");
+      await sendToServer(upload, docType, bgColor, null, localBgWarning, {
+        enabled: useStamp,
+        name: stampName,
+        date: stampDate,
+      });
+      setStage("done");
+    } catch (e) {
+      setError(e.message);
+      setStage("upload");
+    }
+  }, [docType, bgColor, spec.isSignature, useStamp, stampName, stampDate, sendToServer]);
+
+  const handleApplyCrop = async () => {
+    if (!cutoutBlob || !cutoutDims) return;
+    setIsReframing(true);
+    setError(null);
+    try {
+      const targetAspect = spec.isCustom && customH > 0 ? customW / customH : spec.w / spec.h;
+      const crop = computeNormalizedCrop(
+        cutoutDims.w,
+        cutoutDims.h,
+        targetAspect,
+        zoom,
+        offsetX,
+        offsetY
+      );
+      await sendToServer(cutoutBlob, docType, bgColor, crop, bgWarning, {
+        enabled: useStamp,
+        name: stampName,
+        date: stampDate,
+      });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setIsReframing(false);
+    }
+  };
+
+  const handleAutoFrame = async () => {
+    if (!cutoutBlob) return;
+    setZoom(1);
+    setOffsetX(0);
+    setOffsetY(0);
+    setBrightness(1);
+    setContrast(1);
+    setIsReframing(true);
+    setError(null);
+    try {
+      await sendToServer(cutoutBlob, docType, bgColor, null, bgWarning, {
+        enabled: useStamp,
+        name: stampName,
+        date: stampDate,
+      });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setIsReframing(false);
+    }
+  };
+
+  const handleBgChange = async (nextBg) => {
+    setBgColor(nextBg);
+    if (stage === "done" && cutoutBlob) {
+      setIsReframing(true);
+      setError(null);
+      try {
+        const targetAspect = spec.isCustom && customH > 0 ? customW / customH : spec.w / spec.h;
+        const crop =
+          cutoutDims && (zoom !== 1 || offsetX !== 0 || offsetY !== 0)
+            ? computeNormalizedCrop(cutoutDims.w, cutoutDims.h, targetAspect, zoom, offsetX, offsetY)
+            : null;
+        await sendToServer(cutoutBlob, docType, nextBg, crop, bgWarning, {
+          enabled: useStamp,
+          name: stampName,
+          date: stampDate,
+        });
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setIsReframing(false);
+      }
+    }
+  };
+
+  const resetUpload = () => {
+    setStage("upload");
+    setProcessedUrl(null);
+    setPrintUrl(null);
+    setPrint4x6Url(null);
+    setResultMeta(null);
+    setCutoutBlob(null);
+    setCutoutDims(null);
+    setWarning(null);
+    setBgWarning(null);
+    setError(null);
+  };
+
+  const onDrop = useCallback((e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  }, [handleFile]);
+
+  const onDropzoneKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileRef.current?.click();
+    }
+  };
+
+  const captureFromCamera = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        stopCamera();
+        if (blob) {
+          const captured = new File([blob], "selfie.jpg", { type: "image/jpeg" });
+          handleFile(captured);
+        }
+      },
+      "image/jpeg",
+      0.95
+    );
+  };
+
+  const content = (
+    <div className={compact ? "max-w-4xl mx-auto" : "max-w-4xl mx-auto px-4 py-10"}>
+      {/* PROGRESS */}
+        <div className="flex items-center gap-2 mb-8 text-sm">
+          {["Upload", "Processing", "Download"].map((s, i) => {
+            const stageMap = { upload: 0, processing: 1, done: 2 };
+            const current = stageMap[stage] ?? 0;
+            return (
+              <span key={s} className={`flex items-center gap-2 ${i <= current ? "text-blue-700 font-semibold" : "text-gray-400"}`}>
+                <span className={`w-6 h-6 rounded-full text-xs flex items-center justify-center ${i < current ? "bg-blue-700 text-white" : i === current ? "border-2 border-blue-700 text-blue-700" : "border border-gray-300 text-gray-400"}`}>
+                  {i < current ? "✓" : i + 1}
+                </span>
+                {s}
+                {i < 2 && <span className="text-gray-200">›</span>}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* LEFT: CONTROLS */}
+          <div className="space-y-5">
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <label htmlFor="doc-type-select" className="block text-sm font-semibold mb-2">Document Type</label>
+              <select
+                id="doc-type-select"
+                value={docType}
+                onChange={(e) => {
+                  const nextType = e.target.value;
+                  setDocType(nextType);
+                  setBgColor(resolveBgColor(null, nextType));
+                  setDpi(DOC_SPECS[nextType]?.dpi || 300);
+                  if (stage === "done") resetUpload();
+                }}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={stage === "processing"}
+              >
+                {Object.keys(DOC_SPECS).map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-400 mt-1">{spec.label}</p>
+              {spec.isCustom && (
+                <div className="mt-4 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                  <label className="block text-gray-600">
+                    Width (px)
+                    <input
+                      type="number"
+                      min={50}
+                      max={2400}
+                      value={customW}
+                      onChange={(e) => setCustomW(Number(e.target.value) || 200)}
+                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                    />
+                  </label>
+                  <label className="block text-gray-600">
+                    Height (px)
+                    <input
+                      type="number"
+                      min={50}
+                      max={2400}
+                      value={customH}
+                      onChange={(e) => setCustomH(Number(e.target.value) || 250)}
+                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                    />
+                  </label>
+                  <label className="block text-gray-600">
+                    Min KB
+                    <input
+                      type="number"
+                      min={0}
+                      max={5000}
+                      value={customMinKb}
+                      onChange={(e) => setCustomMinKb(Number(e.target.value) || 0)}
+                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                    />
+                  </label>
+                  <label className="block text-gray-600">
+                    Max KB
+                    <input
+                      type="number"
+                      min={5}
+                      max={5000}
+                      value={customMaxKb}
+                      onChange={(e) => setCustomMaxKb(Number(e.target.value) || 50)}
+                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
+              <div className="grid grid-cols-3 gap-2">
+                {[200, 300, 600].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={stage === "processing" || isReframing}
+                    onClick={() => setDpi(val)}
+                    className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                      dpi === val
+                        ? "border-blue-600 bg-blue-50 text-blue-800"
+                        : "border-gray-200 hover:border-gray-300 text-gray-700"
+                    }`}
+                  >
+                    {val} DPI
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
+            </div>
+
+            {!spec.isSignature && (
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <div className="text-sm font-semibold mb-2">Background Color</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(BG_COLORS).map(([key, bg]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={stage === "processing" || isReframing}
+                      onClick={() => handleBgChange(key)}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition-colors text-left ${
+                        bgColor === key
+                          ? "border-blue-600 bg-blue-50 text-blue-800"
+                          : "border-gray-200 hover:border-gray-300 text-gray-700"
+                      }`}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full border border-gray-300 shrink-0"
+                        style={{ backgroundColor: bg.hex }}
+                      />
+                      <span className="truncate">{bg.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
+              <div className="grid grid-cols-3 gap-2">
+                {[200, 300, 600].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={stage === "processing" || isReframing}
+                    onClick={() => setDpi(val)}
+                    className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                      dpi === val
+                        ? "border-blue-600 bg-blue-50 text-blue-800"
+                        : "border-gray-200 hover:border-gray-300 text-gray-700"
+                    }`}
+                  >
+                    {val} DPI
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
+            </div>
+
+            {!spec.isSignature && (
+              <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-2.5">
+                <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useStamp}
+                    onChange={(e) => setUseStamp(e.target.checked)}
+                    disabled={stage === "processing"}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>Name &amp; Date on Photo</span>
+                </label>
+                <p className="text-xs text-gray-400">Required for some SSC / UPSC / State exam forms.</p>
+                {useStamp && (
+                  <div className="space-y-2 pt-1">
+                    <input
+                      type="text"
+                      maxLength={36}
+                      placeholder="Applicant Name (e.g. RAHUL SHARMA)"
+                      value={stampName}
+                      onChange={(e) => setStampName(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <input
+                      type="text"
+                      maxLength={20}
+                      placeholder="Date (e.g. 24-12-2026)"
+                      value={stampDate}
+                      onChange={(e) => setStampDate(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="bg-green-50 rounded-xl border border-green-200 p-5 text-xs text-green-800 space-y-1">
+              <div className="font-semibold text-sm mb-1">🎉 Free Download</div>
+              <div>Includes both the single {docType} photo and the 8-photo A4 print sheet.</div>
+            </div>
+
+            {/* SPECS BOX */}
+            <div className="bg-blue-50 rounded-xl border border-blue-100 p-5 text-xs text-blue-800 space-y-1">
+              <div className="font-semibold text-sm mb-2">📋 {docType} Requirements</div>
+              <div>Size: {spec.isCustom ? `${customW}×${customH} px (${dpi} DPI)` : spec.pxW ? `${spec.pxW}×${spec.pxH} px (${dpi} DPI)` : `${spec.w}×${spec.h} ${spec.unit} (${dpi} DPI)`}</div>
+              <div>Background: {BG_COLORS[bgColor]?.label || "Pure White"}</div>
+              <div>File size: {spec.isCustom ? `${customMinKb}–${customMaxKb}KB` : spec.minKb ? `${spec.minKb}–${spec.maxKb}KB` : `≤ ${spec.maxKb}KB`}</div>
+              <div>Face: Clear, eyes open</div>
+              <div>Expression: Neutral</div>
+            </div>
+          </div>
+
+          {/* RIGHT: MAIN AREA */}
+          <div className="md:col-span-2 space-y-5">
+            {/* UPLOAD STAGE */}
+            {stage === "upload" && !cameraOpen && (
+              <div className="space-y-3">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Upload a photo by clicking or dragging and dropping"
+                  className={`upload-zone bg-white rounded-xl p-10 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 ${isDragging ? "drag-over" : ""}`}
+                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={onDrop}
+                  onClick={() => fileRef.current?.click()}
+                  onKeyDown={onDropzoneKeyDown}
+                >
+                  <div className="text-5xl mb-4">📸</div>
+                  <div className="text-lg font-semibold mb-1">{t("uploadDrop")}</div>
+                  <div className="text-sm text-gray-500 mb-4">{t("uploadSub")}</div>
+                  <div className="text-xs text-gray-400">JPG, PNG, WEBP · Max {MAX_UPLOAD_MB}MB</div>
+                  <div className="mt-5 flex flex-wrap justify-center gap-3">
+                    <span className="inline-block bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold">
+                      {t("choosePhoto")}
+                    </span>
+                    <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
+              <div className="grid grid-cols-3 gap-2">
+                {[200, 300, 600].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={stage === "processing" || isReframing}
+                    onClick={() => setDpi(val)}
+                    className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                      dpi === val
+                        ? "border-blue-600 bg-blue-50 text-blue-800"
+                        : "border-gray-200 hover:border-gray-300 text-gray-700"
+                    }`}
+                  >
+                    {val} DPI
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
+            </div>
+
+            {!spec.isSignature && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openCamera();
+                        }}
+                        className="inline-block bg-gray-900 hover:bg-gray-800 text-white px-5 py-2 rounded-lg text-sm font-semibold"
+                      >
+                        {t("takeSelfie")}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    aria-label="Choose photo file"
+                    className="hidden"
+                    onChange={(e) => e.target.files[0] && handleFile(e.target.files[0])}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* LIVE CAMERA WITH FACE-OVAL GUIDE */}
+            {stage === "upload" && cameraOpen && (
+              <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+                <div className="text-sm font-semibold text-center text-gray-800">{t("cameraGuide")}</div>
+                <div className="relative mx-auto max-w-md aspect-[4/3] bg-black rounded-xl overflow-hidden">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover -scale-x-100"
+                  />
+                  <svg
+                    viewBox="0 0 400 300"
+                    className="absolute inset-0 w-full h-full pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <mask id="oval-cutout">
+                        <rect width="400" height="300" fill="white" />
+                        <ellipse cx="200" cy="128" rx="68" ry="88" fill="black" />
+                      </mask>
+                    </defs>
+                    <rect width="400" height="300" fill="rgba(0,0,0,0.45)" mask="url(#oval-cutout)" />
+                    <ellipse
+                      cx="200"
+                      cy="128"
+                      rx="68"
+                      ry="88"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2.5"
+                      strokeDasharray="6 4"
+                    />
+                    <path
+                      d="M 110 298 Q 130 232 200 232 Q 270 232 290 298"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.75)"
+                      strokeWidth="2"
+                      strokeDasharray="5 4"
+                    />
+                  </svg>
+                </div>
+                <div className="flex justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={captureFromCamera}
+                    className="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
+                  >
+                    {t("capturePhoto")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold px-5 py-2.5 rounded-xl text-sm"
+                  >
+                    {t("cancel")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TIPS */}
+            {stage === "upload" && (
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <div className="font-semibold text-sm mb-3">📝 Tips for Best Results</div>
+                <ul className="text-sm text-gray-600 space-y-1">
+                  <li>✅ Face the camera directly</li>
+                  <li>✅ Good lighting — avoid shadows on face</li>
+                  <li>✅ Plain, contrasting background works best (AI removes it)</li>
+                  <li>✅ Eyes open, neutral expression</li>
+                  <li>✅ No sunglasses or hat</li>
+                </ul>
+              </div>
+            )}
+
+            {/* PROCESSING */}
+            {stage === "processing" && (
+              <div className="bg-white rounded-xl border border-gray-200 p-10 text-center">
+                <div className="text-4xl mb-4 animate-spin-slow inline-block">⚙️</div>
+                <div className="font-semibold mb-2">AI is processing your photo…</div>
+                <div className="text-sm text-gray-500">{statusText}</div>
+                {originalUrl && (
+                  <div className="mt-6">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={originalUrl} alt="Original" className="h-32 mx-auto rounded-lg object-cover opacity-50" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* DONE / DOWNLOAD */}
+            {stage === "done" && processedUrl && (
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+                  <span className="font-semibold text-sm">Your Photo is Ready</span>
+                  <button
+                    type="button"
+                    onClick={resetUpload}
+                    className="text-xs text-gray-500 hover:text-gray-700"
+                  >
+                    ↩ Re-upload
+                  </button>
+                </div>
+                <div className="p-6 flex gap-6 items-start">
+                  <div className="flex-1 text-center">
+                    <div className="text-xs text-gray-400 mb-2">Original</div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={originalUrl} alt="Original" className="max-h-48 mx-auto rounded-lg object-cover border border-gray-200" />
+                  </div>
+                  <div className="flex-1 text-center">
+                    <div className="text-xs text-gray-400 mb-2">Processed ✨</div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={processedUrl} alt="Processed" className="max-h-48 mx-auto rounded-lg object-cover border border-gray-200" />
+                    {resultMeta && (
+                      <div className={`mt-2 text-xs font-medium ${resultMeta.withinLimit && !resultMeta.belowMin ? "text-green-700" : "text-amber-700"}`}>
+                        {resultMeta.sizeKb} KB / {resultMeta.maxKb} KB max · {resultMeta.dimensions?.w}×{resultMeta.dimensions?.h} px
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* INTERACTIVE FRAMING */}
+                {cutoutDims && (
+                  <div className="mx-6 mb-5 p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-gray-700">Adjust Framing &amp; Lighting (Optional)</span>
+                      <button
+                        type="button"
+                        onClick={handleAutoFrame}
+                        disabled={isReframing}
+                        className="text-xs text-blue-700 hover:underline disabled:opacity-50"
+                      >
+                        Reset Auto-Frame
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-gray-600">
+                      <label className="block">
+                        <span>Zoom ({zoom.toFixed(1)}×)</span>
+                        <input
+                          type="range"
+                          min="1"
+                          max="2.5"
+                          step="0.1"
+                          value={zoom}
+                          onChange={(e) => setZoom(parseFloat(e.target.value))}
+                          className="w-full mt-1"
+                        />
+                      </label>
+                      <label className="block">
+                        <span>Horizontal ({offsetX}%)</span>
+                        <input
+                          type="range"
+                          min="-100"
+                          max="100"
+                          step="5"
+                          value={offsetX}
+                          onChange={(e) => setOffsetX(parseInt(e.target.value, 10))}
+                          className="w-full mt-1"
+                        />
+                      </label>
+                      <label className="block">
+                        <span>Vertical ({offsetY}%)</span>
+                        <input
+                          type="range"
+                          min="-100"
+                          max="100"
+                          step="5"
+                          value={offsetY}
+                          onChange={(e) => setOffsetY(parseInt(e.target.value, 10))}
+                          className="w-full mt-1"
+                        />
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-600 pt-1 border-t border-gray-200">
+                      <label className="block">
+                        <span>Brightness ({Math.round(brightness * 100)}%)</span>
+                        <input
+                          type="range"
+                          min="0.7"
+                          max="1.4"
+                          step="0.05"
+                          value={brightness}
+                          onChange={(e) => setBrightness(parseFloat(e.target.value))}
+                          className="w-full mt-1"
+                        />
+                      </label>
+                      <label className="block">
+                        <span>Contrast ({Math.round(contrast * 100)}%)</span>
+                        <input
+                          type="range"
+                          min="0.7"
+                          max="1.5"
+                          step="0.05"
+                          value={contrast}
+                          onChange={(e) => setContrast(parseFloat(e.target.value))}
+                          className="w-full mt-1"
+                        />
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyCrop}
+                      disabled={isReframing}
+                      className="w-full bg-gray-800 hover:bg-gray-900 disabled:opacity-50 text-white text-xs font-semibold py-2 rounded-lg transition-colors"
+                    >
+                      {isReframing ? "Updating Preview…" : "Apply Adjustments"}
+                    </button>
+                  </div>
+                )}
+
+                {/* PRE-SUBMISSION ACCEPTANCE CHECKLIST */}
+                {resultMeta && (
+                  <div className="mx-6 mb-5 p-4 bg-blue-50/70 rounded-xl border border-blue-100 space-y-1.5 text-xs">
+                    <div className="font-semibold text-blue-900 mb-1">🔍 {t("acceptanceCheck")}</div>
+                    <div className={resultMeta.withinLimit && !resultMeta.belowMin ? "text-green-700" : "text-amber-700"}>
+                      {resultMeta.withinLimit && !resultMeta.belowMin ? "✅" : "⚠️"} {t("sizeOk")} ({resultMeta.sizeKb} KB / {resultMeta.maxKb} KB)
+                    </div>
+                    <div className="text-green-700">
+                      ✅ {t("dpiOk")} ({resultMeta.dimensions?.w}×{resultMeta.dimensions?.h} px)
+                    </div>
+                    {resultMeta.qualityChecks && (
+                      <>
+                        <div className={resultMeta.qualityChecks.lightingStatus === "ok" ? "text-green-700" : "text-amber-700"}>
+                          {resultMeta.qualityChecks.lightingStatus === "ok"
+                            ? `✅ ${t("lightingOk")}`
+                            : resultMeta.qualityChecks.lightingStatus === "dark"
+                              ? `⚠️ ${t("lightingDark")}`
+                              : `⚠️ ${t("lightingBright")}`}
+                        </div>
+                        <div className={resultMeta.qualityChecks.sharpnessStatus === "ok" ? "text-green-700" : "text-amber-700"}>
+                          {resultMeta.qualityChecks.sharpnessStatus === "ok"
+                            ? `✅ ${t("sharpnessOk")}`
+                            : `⚠️ ${t("sharpnessWarn")}`}
+                        </div>
+                        {!resultMeta.isSignature && (
+                          <div className={resultMeta.qualityChecks.centeredOk ? "text-green-700" : "text-amber-700"}>
+                            {resultMeta.qualityChecks.centeredOk
+                              ? `✅ ${t("centeredOk")}`
+                              : `⚠️ ${t("centeredWarn")}`}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                <div className="px-6 pb-6 space-y-3">
+                  <a href={processedUrl} download={`${docType.toLowerCase().replace(/\s+/g, "-")}-photo.jpg`}
+                    className="block w-full text-center bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl transition-colors">
+                    ⬇ Download Photo ({docType})
+                  </a>
+                  {printUrl && (
+                    <a href={printUrl} download="print-layout-a4.jpg"
+                      className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-colors">
+                      🖨️ Download A4 Print Layout ({resultMeta?.printCount ?? 8} photos)
+                    </a>
+                  )}
+                  {print4x6Url && (
+                    <a href={print4x6Url} download="print-layout-4x6.jpg"
+                      className="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition-colors">
+                      🖼️ Download 4×6&quot; Studio Sheet ({resultMeta?.print4x6Count ?? 6} photos)
+                    </a>
+                  )}
+                  <Link href="/print"
+                    className="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 rounded-xl transition-colors">
+                    View Print Instructions
+                  </Link>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`Made my ${docType} photo free in 10 seconds with zero ads or watermarks: https://photoreadyindia.com`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold py-2.5 rounded-xl text-sm transition-colors"
+                  >
+                    📲 Share with a Friend on WhatsApp
+                  </a>
+                  <div className="p-3.5 bg-amber-50 rounded-xl text-xs text-amber-800">
+                    ⚠️ Check that your face is centered, eyes are open, and the background is plain white before submitting to official portals.
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* WARNING */}
+            {warning && stage === "done" && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
+                ⚠️ {warning}
+              </div>
+            )}
+
+            {/* ERROR */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+                ⚠️ {error}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+  );
+
+  if (compact) return content;
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      <nav className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+        <Link href="/" className="text-blue-700 font-bold text-lg">{t("brand")}</Link>
+        <div className="flex items-center gap-3 text-sm">
+          <Link href="/tools/form-bundle" className="text-gray-600 hover:text-blue-700 font-medium hidden sm:inline">
+            {t("formBundle")}
+          </Link>
+          <Link href="/tools" className="text-gray-600 hover:text-blue-700 font-medium">{t("pdfDocTools")}</Link>
+          <LangToggle />
+        </div>
+      </nav>
+      {content}
+    </main>
+  );
+}
