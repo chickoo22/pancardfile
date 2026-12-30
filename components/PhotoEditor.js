@@ -52,6 +52,9 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   const [brightness, setBrightness] = useState(1);
   const [contrast, setContrast] = useState(1);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [facingMode, setFacingMode] = useState("user");
+  const [camStatus, setCamStatus] = useState({ aligned: false, hintKey: "camCenter" });
+  const [countdown, setCountdown] = useState(null);
   const [error, setError] = useState(null);
   const [warning, setWarning] = useState(null);
   const [bgWarning, setBgWarning] = useState(null);
@@ -67,6 +70,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   const fileRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const countdownRef = useRef(null);
   const liveCanvasRef = useRef(null);
   const cutoutImgRef = useRef(null);
   const syncTimerRef = useRef(null);
@@ -79,6 +83,11 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   }, [originalUrl]);
 
   const stopCamera = useCallback(() => {
+    if (countdownRef.current) {
+      clearInterval(countdownRef.current);
+      countdownRef.current = null;
+    }
+    setCountdown(null);
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((tr) => tr.stop());
       streamRef.current = null;
@@ -88,21 +97,26 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
 
   useEffect(() => {
     return () => {
+      if (countdownRef.current) clearInterval(countdownRef.current);
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((tr) => tr.stop());
       }
     };
   }, []);
 
-  const openCamera = async () => {
+  const openCamera = async (mode = facingMode) => {
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setError("Camera is not supported in this browser. Please upload a photo from your gallery.");
       return;
     }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+        video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 960 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -116,6 +130,98 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
       setError("Could not access camera. Please allow camera permission or upload a photo.");
     }
   };
+
+  const flipCamera = () => {
+    const next = facingMode === "user" ? "environment" : "user";
+    setFacingMode(next);
+    openCamera(next);
+  };
+
+  // Real-time green/red face alignment check while camera is open
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let cancelled = false;
+    const probeCanvas = document.createElement("canvas");
+    probeCanvas.width = 160;
+    probeCanvas.height = 120;
+    const detector =
+      typeof window !== "undefined" && "FaceDetector" in window
+        ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 })
+        : null;
+
+    const timer = setInterval(async () => {
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || !video.videoWidth || cancelled) return;
+
+      const ctx = probeCanvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, 160, 120);
+
+      // 1. Check lighting inside the central oval
+      const imgData = ctx.getImageData(50, 20, 60, 68).data;
+      let lumSum = 0;
+      let gradSum = 0;
+      const w = 60;
+      for (let i = 0; i < imgData.length; i += 4) {
+        lumSum += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+      }
+      const avgLum = lumSum / (imgData.length / 4);
+      if (avgLum < 48) {
+        if (!cancelled) setCamStatus({ aligned: false, hintKey: "camDark" });
+        return;
+      }
+
+      // 2. Native FaceDetector when supported (Chrome/Edge)
+      if (detector) {
+        try {
+          const faces = await detector.detect(probeCanvas);
+          if (cancelled) return;
+          if (!faces.length) {
+            setCamStatus({ aligned: false, hintKey: "camCenter" });
+            return;
+          }
+          const box = faces[0].boundingBox;
+          const cx = (box.x + box.width / 2) / 160;
+          const cy = (box.y + box.height / 2) / 120;
+          const relH = box.height / 120;
+
+          if (relH < 0.28) {
+            setCamStatus({ aligned: false, hintKey: "camCloser" });
+          } else if (relH > 0.72) {
+            setCamStatus({ aligned: false, hintKey: "camBack" });
+          } else if (Math.abs(cx - 0.5) > 0.12 || cy < 0.26 || cy > 0.6) {
+            setCamStatus({ aligned: false, hintKey: "camCenter" });
+          } else {
+            setCamStatus({ aligned: true, hintKey: "camPerfect" });
+          }
+          return;
+        } catch {
+          // fall through to canvas heuristic
+        }
+      }
+
+      // 3. Cross-browser fallback: check facial feature contrast inside oval vs outer margins
+      for (let y = 0; y < 67; y++) {
+        for (let x = 0; x < w - 1; x++) {
+          const idx = (y * w + x) * 4;
+          const right = idx + 4;
+          gradSum += Math.abs(imgData[idx] - imgData[right]) + Math.abs(imgData[idx + 1] - imgData[right + 1]);
+        }
+      }
+      const avgContrast = gradSum / (67 * (w - 1));
+      if (!cancelled) {
+        setCamStatus(
+          avgContrast >= 8
+            ? { aligned: true, hintKey: "camPerfect" }
+            : { aligned: false, hintKey: "camCenter" }
+        );
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [cameraOpen]);
 
   const sendToServer = useCallback(async (blob, type, bg, crop = null, existingBgWarning = null, stamp = null) => {
     const form = new FormData();
@@ -140,7 +246,17 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
     }
 
     const res = await fetch("/api/process-photo", { method: "POST", body: form });
-    const data = await res.json();
+    const rawText = await res.text();
+    let data = {};
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      throw new Error(
+        res.ok
+          ? "Invalid server response."
+          : `Server error (${res.status}). Try a smaller photo or retry.`
+      );
+    }
     if (!res.ok) throw new Error(data.error || "Processing failed");
 
     const warnings = [existingBgWarning];
@@ -179,6 +295,36 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
       img.onerror = () => {
         URL.revokeObjectURL(url);
         resolve(null);
+      };
+      img.src = url;
+    });
+
+  const shrinkBlobForUpload = (blob, maxDim = 1400) =>
+    new Promise((resolve) => {
+      if (blob.size <= 2.5 * 1024 * 1024) {
+        resolve(blob);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        canvas.toBlob(
+          (out) => resolve(out && out.size < blob.size ? out : blob),
+          "image/webp",
+          0.92
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(blob);
       };
       img.src = url;
     });
@@ -222,6 +368,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
         }
       }
 
+      upload = await shrinkBlobForUpload(upload, 1400);
       setBgWarning(localBgWarning);
       setCutoutBlob(upload);
       const dims = await readBlobDimensions(upload);
@@ -524,6 +671,23 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
     );
   };
 
+  const startCaptureCountdown = () => {
+    if (countdown !== null) return;
+    let remaining = 3;
+    setCountdown(remaining);
+    countdownRef.current = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(countdownRef.current);
+        countdownRef.current = null;
+        setCountdown(null);
+        captureFromCamera();
+      } else {
+        setCountdown(remaining);
+      }
+    }, 1000);
+  };
+
   const content = (
     <div className={compact ? "max-w-4xl mx-auto" : "max-w-4xl mx-auto px-4 py-10"}>
       {/* PROGRESS */}
@@ -741,6 +905,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
 
           {/* RIGHT: MAIN AREA */}
           <div className="md:col-span-2 space-y-5">
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+                ⚠️ {error}
+              </div>
+            )}
+
             {/* UPLOAD STAGE */}
             {stage === "upload" && !cameraOpen && (
               <div className="space-y-3">
@@ -763,29 +933,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                     <span className="inline-block bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold">
                       {t("choosePhoto")}
                     </span>
-                    <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
-              <div className="grid grid-cols-3 gap-2">
-                {[200, 300, 600].map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    disabled={stage === "processing" || isReframing}
-                    onClick={() => setDpi(val)}
-                    className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                      dpi === val
-                        ? "border-blue-600 bg-blue-50 text-blue-800"
-                        : "border-gray-200 hover:border-gray-300 text-gray-700"
-                    }`}
-                  >
-                    {val} DPI
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
-            </div>
-
-            {!spec.isSignature && (
+                    {!spec.isSignature && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -810,17 +958,29 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
               </div>
             )}
 
-            {/* LIVE CAMERA WITH FACE-OVAL GUIDE */}
+            {/* LIVE CAMERA WITH GREEN/RED FACE-OVAL GUIDE */}
             {stage === "upload" && cameraOpen && (
               <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-                <div className="text-sm font-semibold text-center text-gray-800">{t("cameraGuide")}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-gray-800">{t("cameraGuide")}</span>
+                  <span
+                    className={`text-xs font-bold px-3 py-1 rounded-full ${
+                      camStatus.aligned
+                        ? "bg-green-100 text-green-800 border border-green-300"
+                        : "bg-red-100 text-red-800 border border-red-300"
+                    }`}
+                  >
+                    {camStatus.aligned ? "✅ " : "⚠️ "}
+                    {t(camStatus.hintKey)}
+                  </span>
+                </div>
                 <div className="relative mx-auto max-w-md aspect-[4/3] bg-black rounded-xl overflow-hidden">
                   <video
                     ref={videoRef}
                     autoPlay
                     playsInline
                     muted
-                    className="w-full h-full object-cover -scale-x-100"
+                    className={`w-full h-full object-cover ${facingMode === "user" ? "-scale-x-100" : ""}`}
                   />
                   <svg
                     viewBox="0 0 400 300"
@@ -830,36 +990,50 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                     <defs>
                       <mask id="oval-cutout">
                         <rect width="400" height="300" fill="white" />
-                        <ellipse cx="200" cy="128" rx="68" ry="88" fill="black" />
+                        <ellipse cx="200" cy="132" rx="74" ry="102" fill="black" />
                       </mask>
                     </defs>
-                    <rect width="400" height="300" fill="rgba(0,0,0,0.45)" mask="url(#oval-cutout)" />
+                    <rect width="400" height="300" fill="rgba(0,0,0,0.42)" mask="url(#oval-cutout)" />
                     <ellipse
                       cx="200"
-                      cy="128"
-                      rx="68"
-                      ry="88"
+                      cy="132"
+                      rx="74"
+                      ry="102"
                       fill="none"
-                      stroke="#ffffff"
+                      stroke={camStatus.aligned ? "#22c55e" : "#ef4444"}
+                      strokeWidth="3"
+                      strokeDasharray={camStatus.aligned ? "0" : "7 4"}
+                    />
+                    <path
+                      d="M 88 298 Q 112 248 200 248 Q 288 248 312 298"
+                      fill="none"
+                      stroke={camStatus.aligned ? "rgba(34,197,94,0.85)" : "rgba(239,68,68,0.85)"}
                       strokeWidth="2.5"
                       strokeDasharray="6 4"
                     />
-                    <path
-                      d="M 110 298 Q 130 232 200 232 Q 270 232 290 298"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.75)"
-                      strokeWidth="2"
-                      strokeDasharray="5 4"
-                    />
                   </svg>
+                  {countdown !== null && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/35 pointer-events-none">
+                      <span className="text-6xl font-extrabold text-white drop-shadow-lg">{countdown}</span>
+                    </div>
+                  )}
                 </div>
-                <div className="flex justify-center gap-3">
+                <div className="flex flex-wrap justify-center gap-3">
                   <button
                     type="button"
-                    onClick={captureFromCamera}
-                    className="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
+                    disabled={countdown !== null}
+                    onClick={startCaptureCountdown}
+                    className="bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
                   >
-                    {t("capturePhoto")}
+                    {countdown !== null ? `${countdown}…` : t("capturePhoto")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={countdown !== null}
+                    onClick={flipCamera}
+                    className="border border-gray-300 hover:bg-gray-50 disabled:opacity-50 text-gray-700 font-semibold px-4 py-2.5 rounded-xl text-sm"
+                  >
+                    {t("switchCamera")}
                   </button>
                   <button
                     type="button"
@@ -1131,20 +1305,6 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                     ⚠️ Check that your face is centered, eyes are open, and the background is plain white before submitting to official portals.
                   </div>
                 </div>
-              </div>
-            )}
-
-            {/* WARNING */}
-            {warning && stage === "done" && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
-                ⚠️ {warning}
-              </div>
-            )}
-
-            {/* ERROR */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
-                ⚠️ {error}
               </div>
             )}
           </div>
