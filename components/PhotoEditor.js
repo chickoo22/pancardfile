@@ -668,198 +668,170 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* LEFT: CONTROLS */}
-          <div className="space-y-5">
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <label htmlFor="doc-type-select" className="block text-sm font-semibold mb-2">Document Type</label>
-              <select
-                id="doc-type-select"
-                value={docType}
-                onChange={(e) => {
-                  const nextType = e.target.value;
-                  setDocType(nextType);
-                  setBgColor(resolveBgColor(null, nextType));
-                  setDpi(DOC_SPECS[nextType]?.dpi || 300);
-                  if (stage === "done") resetUpload();
-                }}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                disabled={stage === "processing"}
-              >
-                {Object.keys(DOC_SPECS).map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-              <p className="text-xs text-gray-400 mt-1">{spec.label}</p>
-              {spec.isCustom && (
-                <div className="mt-4 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
-                  <label className="block text-gray-600">
-                    Width (px)
-                    <input
-                      type="number"
-                      min={50}
-                      max={2400}
-                      value={customW}
-                      onChange={(e) => setCustomW(Number(e.target.value) || 200)}
-                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
-                    />
-                  </label>
-                  <label className="block text-gray-600">
-                    Height (px)
-                    <input
-                      type="number"
-                      min={50}
-                      max={2400}
-                      value={customH}
-                      onChange={(e) => setCustomH(Number(e.target.value) || 250)}
-                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
-                    />
-                  </label>
-                  <label className="block text-gray-600">
-                    Min KB
-                    <input
-                      type="number"
-                      min={0}
-                      max={5000}
-                      value={customMinKb}
-                      onChange={(e) => setCustomMinKb(Number(e.target.value) || 0)}
-                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
-                    />
-                  </label>
-                  <label className="block text-gray-600">
-                    Max KB
-                    <input
-                      type="number"
-                      min={5}
-                      max={5000}
-                      value={customMaxKb}
-                      onChange={(e) => setCustomMaxKb(Number(e.target.value) || 50)}
-                      className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
-              <div className="grid grid-cols-3 gap-2">
-                {[200, 300, 600].map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    disabled={stage === "processing" || isReframing}
-                    onClick={() => setDpi(val)}
-                    className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                      dpi === val
-                        ? "border-blue-600 bg-blue-50 text-blue-800"
-                        : "border-gray-200 hover:border-gray-300 text-gray-700"
-                    }`}
-                  >
-                    {val} DPI
-                  </button>
-                ))}
+          {/* LEFT: UNIFIED SETTINGS PANEL */}
+          <div>
+            <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+              <div className="p-5">
+                <label htmlFor="doc-type-select" className="block text-sm font-semibold mb-2">Document Type</label>
+                <select
+                  id="doc-type-select"
+                  value={docType}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setDocType(nextType);
+                    setBgColor(resolveBgColor(null, nextType));
+                    setDpi(DOC_SPECS[nextType]?.dpi || 300);
+                    if (stage === "done") resetUpload();
+                  }}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={stage === "processing"}
+                >
+                  {Object.keys(DOC_SPECS).map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-500 mt-1.5">{spec.label}</p>
+                {spec.isCustom && (
+                  <div className="mt-4 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                    <label className="block text-gray-600">
+                      Width (px)
+                      <input
+                        type="number"
+                        min={50}
+                        max={2400}
+                        value={customW}
+                        onChange={(e) => setCustomW(Number(e.target.value) || 200)}
+                        className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                      />
+                    </label>
+                    <label className="block text-gray-600">
+                      Height (px)
+                      <input
+                        type="number"
+                        min={50}
+                        max={2400}
+                        value={customH}
+                        onChange={(e) => setCustomH(Number(e.target.value) || 250)}
+                        className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                      />
+                    </label>
+                    <label className="block text-gray-600">
+                      Min KB
+                      <input
+                        type="number"
+                        min={0}
+                        max={5000}
+                        value={customMinKb}
+                        onChange={(e) => setCustomMinKb(Number(e.target.value) || 0)}
+                        className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                      />
+                    </label>
+                    <label className="block text-gray-600">
+                      Max KB
+                      <input
+                        type="number"
+                        min={5}
+                        max={5000}
+                        value={customMaxKb}
+                        onChange={(e) => setCustomMaxKb(Number(e.target.value) || 50)}
+                        className="mt-1 w-full border border-gray-300 rounded px-2 py-1 text-gray-900"
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
-              <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
-            </div>
 
-            {!spec.isSignature && (
-              <div className="bg-white rounded-xl border border-gray-200 p-5">
-                <div className="text-sm font-semibold mb-2">Background Color</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {Object.entries(BG_COLORS).map(([key, bg]) => (
+              <div className="p-5">
+                <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[200, 300, 600].map((val) => (
                     <button
-                      key={key}
+                      key={val}
                       type="button"
                       disabled={stage === "processing" || isReframing}
-                      onClick={() => handleBgChange(key)}
-                      className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition-colors text-left ${
-                        bgColor === key
+                      onClick={() => setDpi(val)}
+                      className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                        dpi === val
                           ? "border-blue-600 bg-blue-50 text-blue-800"
                           : "border-gray-200 hover:border-gray-300 text-gray-700"
                       }`}
                     >
-                      <span
-                        className="w-4 h-4 rounded-full border border-gray-300 shrink-0"
-                        style={{ backgroundColor: bg.hex }}
-                      />
-                      <span className="truncate">{bg.label}</span>
+                      {val} DPI
                     </button>
                   ))}
                 </div>
+                <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
               </div>
-            )}
 
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <div className="text-sm font-semibold mb-2">Resolution (DPI)</div>
-              <div className="grid grid-cols-3 gap-2">
-                {[200, 300, 600].map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    disabled={stage === "processing" || isReframing}
-                    onClick={() => setDpi(val)}
-                    className={`py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                      dpi === val
-                        ? "border-blue-600 bg-blue-50 text-blue-800"
-                        : "border-gray-200 hover:border-gray-300 text-gray-700"
-                    }`}
-                  >
-                    {val} DPI
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
-            </div>
-
-            {!spec.isSignature && (
-              <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-2.5">
-                <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={useStamp}
-                    onChange={(e) => setUseStamp(e.target.checked)}
-                    disabled={stage === "processing"}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span>Name &amp; Date on Photo</span>
-                </label>
-                <p className="text-xs text-gray-400">Required for some SSC / UPSC / State exam forms.</p>
-                {useStamp && (
-                  <div className="space-y-2 pt-1">
-                    <input
-                      type="text"
-                      maxLength={36}
-                      placeholder="Applicant Name (e.g. RAHUL SHARMA)"
-                      value={stampName}
-                      onChange={(e) => setStampName(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <input
-                      type="text"
-                      maxLength={20}
-                      placeholder="Date (e.g. 24-12-2026)"
-                      value={stampDate}
-                      onChange={(e) => setStampDate(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+              {!spec.isSignature && (
+                <div className="p-5">
+                  <div className="text-sm font-semibold mb-2">Background Color</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(BG_COLORS).map(([key, bg]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        disabled={stage === "processing" || isReframing}
+                        onClick={() => handleBgChange(key)}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition-colors text-left ${
+                          bgColor === key
+                            ? "border-blue-600 bg-blue-50 text-blue-800"
+                            : "border-gray-200 hover:border-gray-300 text-gray-700"
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full border border-gray-300 shrink-0"
+                          style={{ backgroundColor: bg.hex }}
+                        />
+                        <span className="truncate">{bg.label}</span>
+                      </button>
+                    ))}
                   </div>
-                )}
+                </div>
+              )}
+
+              {!spec.isSignature && (
+                <div className="p-5 space-y-2.5">
+                  <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useStamp}
+                      onChange={(e) => setUseStamp(e.target.checked)}
+                      disabled={stage === "processing"}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Name &amp; Date on Photo</span>
+                  </label>
+                  <p className="text-xs text-gray-400">Optional for SSC / UPSC / State exam forms.</p>
+                  {useStamp && (
+                    <div className="space-y-2 pt-1">
+                      <input
+                        type="text"
+                        maxLength={36}
+                        placeholder="Applicant Name (e.g. RAHUL SHARMA)"
+                        value={stampName}
+                        onChange={(e) => setStampName(e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <input
+                        type="text"
+                        maxLength={20}
+                        placeholder="Date (e.g. 24-12-2026)"
+                        value={stampDate}
+                        onChange={(e) => setStampDate(e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="p-5 bg-gray-50/70 rounded-b-xl text-xs text-gray-600 space-y-1">
+                <div className="font-semibold text-gray-900 mb-1">Specs: {docType}</div>
+                <div>Size: {spec.isCustom ? `${customW}×${customH} px (${dpi} DPI)` : spec.pxW ? `${spec.pxW}×${spec.pxH} px (${dpi} DPI)` : `${spec.w}×${spec.h} ${spec.unit} (${dpi} DPI)`}</div>
+                <div>Background: {BG_COLORS[bgColor]?.label || "Pure White"}</div>
+                <div>File size: {spec.isCustom ? `${customMinKb}–${customMaxKb}KB` : spec.minKb ? `${spec.minKb}–${spec.maxKb}KB` : `≤ ${spec.maxKb}KB`}</div>
               </div>
-            )}
-
-            <div className="bg-green-50 rounded-xl border border-green-200 p-5 text-xs text-green-800 space-y-1">
-              <div className="font-semibold text-sm mb-1">Free Download</div>
-              <div>Includes the single {docType} photo, A4 sheet, and 4×6 studio sheet.</div>
-            </div>
-
-            {/* SPECS BOX */}
-            <div className="bg-blue-50 rounded-xl border border-blue-100 p-5 text-xs text-blue-800 space-y-1">
-              <div className="font-semibold text-sm mb-2">📋 {docType} Requirements</div>
-              <div>Size: {spec.isCustom ? `${customW}×${customH} px (${dpi} DPI)` : spec.pxW ? `${spec.pxW}×${spec.pxH} px (${dpi} DPI)` : `${spec.w}×${spec.h} ${spec.unit} (${dpi} DPI)`}</div>
-              <div>Background: {BG_COLORS[bgColor]?.label || "Pure White"}</div>
-              <div>File size: {spec.isCustom ? `${customMinKb}–${customMaxKb}KB` : spec.minKb ? `${spec.minKb}–${spec.maxKb}KB` : `≤ ${spec.maxKb}KB`}</div>
-              <div>Face: Clear, eyes open</div>
-              <div>Expression: Neutral</div>
             </div>
           </div>
 
@@ -1006,18 +978,11 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
               </div>
             )}
 
-            {/* TIPS */}
+            {/* COMPACT INLINE TIPS */}
             {stage === "upload" && (
-              <div className="bg-white rounded-xl border border-gray-200 p-5">
-                <div className="font-semibold text-sm mb-3">📝 Tips for Best Results</div>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li>✅ Face the camera directly</li>
-                  <li>✅ Good lighting — avoid shadows on face</li>
-                  <li>✅ Plain, contrasting background works best (AI removes it)</li>
-                  <li>✅ Eyes open, neutral expression</li>
-                  <li>✅ No sunglasses or hat</li>
-                </ul>
-              </div>
+              <p className="text-xs text-gray-500 px-1">
+                <strong>Quick tips:</strong> Face the camera directly in even lighting with eyes open, neutral expression, and no sunglasses or hat.
+              </p>
             )}
 
             {/* PROCESSING */}

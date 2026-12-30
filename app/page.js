@@ -4,12 +4,45 @@ import JsonLd from "@/components/JsonLd";
 import { ResetConsentButton } from "@/components/DpdpBanner";
 import { buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 
-const DOC_TYPES = Object.entries(DOC_SPECS).map(([name, spec]) => ({
-  name,
-  size: spec.pxW ? `${spec.pxW}×${spec.pxH} px` : `${spec.w}×${spec.h} ${spec.unit}`,
-  bg: BG_COLORS[spec.defaultBg]?.label || "Pure White",
-  price: "Free",
-  icon: spec.icon,
+const DOC_GROUPS = [
+  {
+    title: "Indian IDs & Exams",
+    filter: (name, spec) =>
+      !spec.isSignature &&
+      !spec.isCustom &&
+      !name.includes("US ") &&
+      !name.includes("UK ") &&
+      !name.includes("Canada") &&
+      !name.includes("Schengen") &&
+      !name.includes("IELTS") &&
+      !name.includes("USMLE") &&
+      !name.includes("SAT"),
+  },
+  {
+    title: "US, UK, Canada & International",
+    filter: (name) =>
+      name.includes("US ") ||
+      name.includes("UK ") ||
+      name.includes("Canada") ||
+      name.includes("Schengen") ||
+      name.includes("IELTS") ||
+      name.includes("USMLE") ||
+      name.includes("SAT"),
+  },
+  {
+    title: "Signatures & Custom Size",
+    filter: (_name, spec) => Boolean(spec.isSignature || spec.isCustom),
+  },
+].map((group) => ({
+  title: group.title,
+  items: Object.entries(DOC_SPECS)
+    .filter(([name, spec]) => group.filter(name, spec))
+    .map(([name, spec]) => ({
+      name,
+      size: spec.pxW ? `${spec.pxW}×${spec.pxH} px` : `${spec.w}×${spec.h} ${spec.unit}`,
+      bg: BG_COLORS[spec.defaultBg]?.label || "Pure White",
+      icon: spec.icon,
+    })),
 }));
 
 const STEPS = [
@@ -91,21 +124,33 @@ export default function Home() {
         </div>
       </section>
 
-      {/* DOC TYPES */}
+      {/* DOC TYPES (GROUPED COMPACT LISTS) */}
       <section className="py-14 px-6 bg-gray-50">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-center mb-8">Supported Document Types</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {DOC_TYPES.map((d) => (
-              <Link key={d.name} href={`/editor?type=${encodeURIComponent(d.name)}`}
-                className="bg-white border border-gray-200 hover:border-blue-400 rounded-xl p-5 text-center cursor-pointer transition-all hover:shadow-md group">
-                <div className="text-3xl mb-2">{d.icon}</div>
-                <div className="font-semibold text-gray-800 group-hover:text-blue-700">{d.name}</div>
-                <div className="text-xs text-gray-500 mt-1">{d.size} · {d.bg} bg</div>
-                <div className="text-blue-700 font-bold mt-2">{d.price}</div>
-              </Link>
-            ))}
-          </div>
+        <div className="max-w-4xl mx-auto space-y-8">
+          <h2 className="text-2xl font-bold text-center">Supported Document Types</h2>
+          {DOC_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 px-1">{group.title}</h3>
+              <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 grid grid-cols-1 md:grid-cols-2 md:divide-y-0">
+                {group.items.map((d) => (
+                  <Link
+                    key={d.name}
+                    href={`/editor?type=${encodeURIComponent(d.name)}`}
+                    className="flex items-center justify-between px-4 py-3 hover:bg-blue-50/50 transition-colors border-b border-gray-100 md:odd:border-r group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-xl shrink-0">{d.icon}</span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-gray-800 group-hover:text-blue-700 truncate">{d.name}</div>
+                        <div className="text-xs text-gray-500">{d.size} · {d.bg}</div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-semibold text-blue-700 shrink-0 ml-3">Select →</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -128,16 +173,18 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FEATURES */}
+      {/* FEATURES (BORDERLESS GRID) */}
       <section className="py-14 px-6 bg-gray-50">
         <div className="max-w-4xl mx-auto">
           <h2 className="text-2xl font-bold text-center mb-10">Why PhotoReady India?</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-7">
             {FEATURES.map((f) => (
-              <div key={f.title} className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
-                <div className="text-2xl mb-3">{f.icon}</div>
-                <div className="font-semibold mb-1">{f.title}</div>
-                <div className="text-sm text-gray-500">{f.desc}</div>
+              <div key={f.title} className="flex items-start gap-3">
+                <span className="text-2xl shrink-0">{f.icon}</span>
+                <div>
+                  <div className="font-semibold text-gray-900 mb-1">{f.title}</div>
+                  <div className="text-sm text-gray-500">{f.desc}</div>
+                </div>
               </div>
             ))}
           </div>
