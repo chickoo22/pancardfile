@@ -8,6 +8,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Add your scanned images", text: "Upload one or more JPG, PNG, or WEBP scans of your marksheets, IDs, or certificates." },
@@ -308,6 +309,12 @@ export default function ImageToPdfPage() {
             >
               ⬇ Download Merged PDF ({pdfSizeKb} KB)
             </a>
+            <ShareResultActions
+              fileUrl={pdfUrl}
+              fileName={`merged-document-${pdfSizeKb}kb.pdf`}
+              mimeType="application/pdf"
+              title="Merged Document PDF"
+            />
             <Link
               href="/tools/pdf-compressor"
               className="inline-block text-xs text-blue-700 font-semibold hover:underline"

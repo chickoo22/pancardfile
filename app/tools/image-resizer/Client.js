@@ -8,6 +8,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Pick a target KB limit", text: "Select 20 KB, 50 KB, 100 KB, 200 KB, 300 KB, or 500 KB, or type any number between 10 and 5000 KB." },
@@ -214,6 +215,12 @@ export default function ImageResizerPage() {
             >
               ⬇ Download Resized JPG ({result.sizeKb} KB)
             </a>
+            <ShareResultActions
+              fileUrl={result.imageUrl}
+              fileName={`resized-document-${result.sizeKb}kb.jpg`}
+              mimeType="image/jpeg"
+              title="Resized Document JPG"
+            />
             <Link
               href="/tools/image-to-pdf"
               className="inline-block text-xs text-blue-700 font-semibold hover:underline"

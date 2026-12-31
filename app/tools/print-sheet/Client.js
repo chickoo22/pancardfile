@@ -5,6 +5,7 @@ import JsonLd from "@/components/JsonLd";
 import SiteNav from "@/components/SiteNav";
 import BackToHome from "@/components/BackToHome";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 
@@ -271,6 +272,12 @@ export default function PrintSheetClient() {
                 ⬇ Download Print JPG
               </a>
             </div>
+            <ShareResultActions
+              fileUrl={outPdfUrl}
+              fileName={`photo-sheet-${sheetKey}-${copyCount}up.pdf`}
+              mimeType="application/pdf"
+              title="Photo Print Sheet"
+            />
           </div>
         )}
 

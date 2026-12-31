@@ -9,6 +9,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Open your PDF", text: "Select any PDF up to 50 MB. Page thumbnails render locally in your browser." },
@@ -340,17 +341,25 @@ export default function OrganizePdfPage() {
             </div>
 
             {outUrl && (
-              <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-green-800">
-                  ✅ Organized PDF Ready ({selectedCount} pages · {outKb} KB)
-                </span>
-                <a
-                  href={outUrl}
-                  download={`organized-${selectedCount}-pages.pdf`}
-                  className="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-5 py-2.5 rounded-lg"
-                >
-                  ⬇ Download PDF
-                </a>
+              <div className="bg-green-50 border border-green-200 rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-green-800">
+                    ✅ Organized PDF Ready ({selectedCount} pages · {outKb} KB)
+                  </span>
+                  <a
+                    href={outUrl}
+                    download={`organized-${selectedCount}-pages.pdf`}
+                    className="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-5 py-2.5 rounded-lg"
+                  >
+                    ⬇ Download PDF
+                  </a>
+                </div>
+                <ShareResultActions
+                  fileUrl={outUrl}
+                  fileName={`organized-${selectedCount}-pages.pdf`}
+                  mimeType="application/pdf"
+                  title="Organized PDF"
+                />
               </div>
             )}
 

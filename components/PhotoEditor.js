@@ -8,6 +8,7 @@ import { useLang } from "@/components/LangProvider";
 import SiteNav from "@/components/SiteNav";
 import BackToHome from "@/components/BackToHome";
 import SignaturePad from "@/components/SignaturePad";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const MAX_UPLOAD_MB = 10;
 
@@ -1361,14 +1362,12 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                     className="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 rounded-xl transition-colors">
                     View Print Instructions
                   </Link>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`Made my ${docType} photo free in 10 seconds with zero ads or watermarks: https://photoreadyindia.com`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold py-2.5 rounded-xl text-sm transition-colors"
-                  >
-                    📲 Share with a Friend on WhatsApp
-                  </a>
+                  <ShareResultActions
+                    fileUrl={processedUrl}
+                    fileName={`${docType.toLowerCase().replace(/\s+/g, "-")}-photo.jpg`}
+                    mimeType="image/jpeg"
+                    title={`${docType} Photo`}
+                  />
                   <div className="p-3.5 bg-amber-50 rounded-xl text-xs text-amber-800">
                     ⚠️ Check that your face is centered, eyes are open, and the background is plain white before submitting to official portals.
                   </div>

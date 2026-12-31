@@ -8,6 +8,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Pick a target KB size", text: "Choose 100 KB, 200 KB, 300 KB, 500 KB, or 1 MB depending on your portal limit." },
@@ -225,6 +226,12 @@ export default function PdfCompressorPage() {
             >
               ⬇ Download Compressed PDF ({outKb} KB)
             </a>
+            <ShareResultActions
+              fileUrl={outUrl}
+              fileName={`compressed-${outKb}kb.pdf`}
+              mimeType="application/pdf"
+              title="Compressed PDF"
+            />
           </div>
         )}
 

@@ -8,6 +8,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Select your locked PDF", text: "Choose your e-Aadhaar, e-PAN, or bank statement PDF (up to 50 MB)." },
@@ -230,6 +231,12 @@ export default function UnlockPdfPage() {
             >
               ⬇ Download Unlocked PDF ({outKb} KB)
             </a>
+            <ShareResultActions
+              fileUrl={outUrl}
+              fileName={`unlocked-${selectedFile?.name || "document.pdf"}`}
+              mimeType="application/pdf"
+              title="Unlocked PDF"
+            />
             <Link href="/tools/pdf-compressor" className="inline-block text-xs text-blue-700 font-semibold hover:underline">
               Over 300 KB? Compress with PDF Compressor →
             </Link>

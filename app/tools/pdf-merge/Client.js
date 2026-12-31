@@ -8,6 +8,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Select two or more PDFs", text: "Upload your Aadhaar, PAN, marksheets, or certificates (up to 50 MB total)." },
@@ -227,6 +228,12 @@ export default function PdfMergePage() {
             >
               ⬇ Download Merged PDF ({outKb} KB)
             </a>
+            <ShareResultActions
+              fileUrl={outUrl}
+              fileName={`merged-${totalPages}-pages.pdf`}
+              mimeType="application/pdf"
+              title="Merged PDF"
+            />
             <Link href="/tools/pdf-compressor" className="inline-block text-xs text-blue-700 font-semibold hover:underline">
               Need it under 300 KB? Compress with PDF Compressor →
             </Link>

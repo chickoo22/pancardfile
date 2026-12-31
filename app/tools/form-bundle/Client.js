@@ -6,6 +6,7 @@ import { parseJsonResponse, shrinkBlobForUpload } from "@/lib/client-upload";
 import SiteNav from "@/components/SiteNav";
 import BackToHome from "@/components/BackToHome";
 import SignaturePad from "@/components/SignaturePad";
+import ShareResultActions from "@/components/ShareResultActions";
 import { useLang } from "@/components/LangProvider";
 import JsonLd from "@/components/JsonLd";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
@@ -239,6 +240,12 @@ export default function FormBundlePage() {
                 >
                   Download photo.jpg
                 </a>
+                <ShareResultActions
+                  fileUrl={photoResult.processedUrl}
+                  fileName="photo.jpg"
+                  mimeType="image/jpeg"
+                  title={`${presetKey} Photo`}
+                />
               </div>
             )}
           </div>
@@ -307,6 +314,12 @@ export default function FormBundlePage() {
                 >
                   Download signature.jpg
                 </a>
+                <ShareResultActions
+                  fileUrl={sigResult.processedUrl}
+                  fileName="signature.jpg"
+                  mimeType="image/jpeg"
+                  title={`${presetKey} Signature`}
+                />
               </div>
             )}
           </div>

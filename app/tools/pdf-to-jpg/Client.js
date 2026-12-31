@@ -8,6 +8,7 @@ import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 
 const HOW_TO_STEPS = [
   { name: "Choose export quality", text: "Pick Standard (150 DPI), Sharp (200 DPI), or High (300 DPI) based on whether you need small file size or crisp print text." },
@@ -225,6 +226,12 @@ export default function PdfToJpgPage() {
                   >
                     ⬇ Download Page {p.pageNum} (.JPG)
                   </a>
+                  <ShareResultActions
+                    fileUrl={p.dataUrl}
+                    fileName={`page-${p.pageNum}.jpg`}
+                    mimeType="image/jpeg"
+                    title={`Document Page ${p.pageNum}`}
+                  />
                 </div>
               ))}
             </div>

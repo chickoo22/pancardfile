@@ -5,6 +5,7 @@ import JsonLd from "@/components/JsonLd";
 import SiteNav from "@/components/SiteNav";
 import BackToHome from "@/components/BackToHome";
 import ToolGuideSection from "@/components/ToolGuideSection";
+import ShareResultActions from "@/components/ShareResultActions";
 import { useLang } from "@/components/LangProvider";
 import { buildBreadcrumbSchema, buildFaqSchema, buildHowToSchema, buildWebAppSchema } from "@/lib/schema";
 
@@ -317,6 +318,12 @@ export default function IdCardPrintClient() {
                 ⬇ Download A4 JPG
               </a>
             </div>
+            <ShareResultActions
+              fileUrl={outPdfUrl}
+              fileName="id-card-a4-print.pdf"
+              mimeType="application/pdf"
+              title="ID Card Front + Back A4 Print Sheet"
+            />
           </div>
         )}
 

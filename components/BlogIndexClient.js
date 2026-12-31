@@ -3,9 +3,10 @@ import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import BackToHome from "@/components/BackToHome";
 import { useLang } from "@/components/LangProvider";
+import { BLOG_I18N } from "@/lib/blog-translations";
 
 export default function BlogIndexClient({ posts }) {
-  const { pick } = useLang();
+  const { lang, pick } = useLang();
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -31,22 +32,25 @@ export default function BlogIndexClient({ posts }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {posts.map((post) => (
-            <Link
-              key={post.slug}
-              href={`/blog/${post.slug}`}
-              className="bg-white border border-gray-200 hover:border-blue-400 rounded-xl p-6 transition-all hover:shadow-md flex flex-col justify-between"
-            >
-              <div>
-                <div className="text-xs text-gray-400 mb-2">{post.date}</div>
-                <h2 className="font-bold text-lg text-gray-900 mb-2">{post.title}</h2>
-                <p className="text-sm text-gray-600">{post.description}</p>
-              </div>
-              <div className="mt-4 text-sm font-semibold text-blue-700">
-                {pick("Read Article →", "पूरा लेख पढ़ें →", "संपूर्ण लेख वाचा →")}
-              </div>
-            </Link>
-          ))}
+          {posts.map((post) => {
+            const tr = BLOG_I18N[post.slug]?.[lang];
+            return (
+              <Link
+                key={post.slug}
+                href={`/blog/${post.slug}`}
+                className="bg-white border border-gray-200 hover:border-blue-400 rounded-xl p-6 transition-all hover:shadow-md flex flex-col justify-between"
+              >
+                <div>
+                  <div className="text-xs text-gray-400 mb-2">{post.date}</div>
+                  <h2 className="font-bold text-lg text-gray-900 mb-2">{tr?.title || post.title}</h2>
+                  <p className="text-sm text-gray-600">{tr?.description || post.description}</p>
+                </div>
+                <div className="mt-4 text-sm font-semibold text-blue-700">
+                  {pick("Read Article →", "पूरा लेख पढ़ें →", "संपूर्ण लेख वाचा →")}
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </main>
