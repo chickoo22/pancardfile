@@ -101,6 +101,36 @@ export default async function BlogPostPage({ params }) {
             ))}
           </section>
         )}
+
+        <section className="bg-white rounded-xl border border-gray-200 p-6 space-y-3">
+          <h2 className="font-bold text-base text-gray-900">More Free Tools for Your Form</h2>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Link href="/editor" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Passport &amp; PAN Photo Editor
+            </Link>
+            <Link href="/tools/form-bundle" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Photo + Signature Bundle
+            </Link>
+            <Link href="/tools/photo-checker" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Photo Compliance Checker
+            </Link>
+            <Link href="/tools/id-card-print" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              ID Card Front + Back Print
+            </Link>
+            <Link href="/tools/pdf-compressor" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              PDF Compressor
+            </Link>
+            <Link href="/tools/unlock-pdf" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Unlock e-Aadhaar PDF
+            </Link>
+            <Link href="/tools/exam-age-calculator" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Exam Age Calculator
+            </Link>
+            <Link href="/tools" className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 font-semibold hover:border-blue-400">
+              All Tools →
+            </Link>
+          </div>
+        </section>
       </article>
     </main>
   );

@@ -57,6 +57,8 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
   const [contrast, setContrast] = useState(1);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [sigMode, setSigMode] = useState("upload");
+  const [skipAi, setSkipAi] = useState(false);
+  const [aiProgress, setAiProgress] = useState(null);
   const [facingMode, setFacingMode] = useState("user");
   const [camStatus, setCamStatus] = useState({ aligned: false, hintKey: "camCenter" });
   const [countdown, setCountdown] = useState(null);
@@ -357,22 +359,35 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
     setUserAdjusted(false);
     setOriginalUrl(URL.createObjectURL(file));
     setStage("processing");
+    setAiProgress(null);
     setStatusText(
       spec.isSignature
         ? "Resizing and compressing signature…"
-        : "Removing background on your device (first run downloads the AI model)…"
+        : skipAi
+          ? "Cropping and resizing your photo (AI skipped)…"
+          : "Removing background on your device (first run caches the AI model)…"
     );
 
     try {
       let upload = file;
       let localBgWarning = null;
-      if (!spec.isSignature) {
+      if (!spec.isSignature && !skipAi) {
         try {
           const { removeBackground } = await import("@imgly/background-removal");
-          upload = await removeBackground(file, { output: { format: "image/png" } });
+          upload = await removeBackground(file, {
+            model: "isnet_quint8",
+            output: { format: "image/png" },
+            progress: (_key, current, total) => {
+              if (total > 0) {
+                setAiProgress(Math.min(100, Math.round((current / total) * 100)));
+              }
+            },
+          });
         } catch (bgErr) {
           console.warn("Background removal failed, using original:", bgErr);
           localBgWarning = "We couldn't remove the background automatically, so your original background was kept. Retake the photo against a plain white wall, or try again.";
+        } finally {
+          setAiProgress(null);
         }
       }
 
@@ -402,7 +417,7 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
       setError(e.message);
       setStage("upload");
     }
-  }, [docType, bgColor, spec.isSignature, useStamp, stampName, stampDate, sendToServer]);
+  }, [docType, bgColor, spec.isSignature, skipAi, useStamp, stampName, stampDate, sendToServer]);
 
   const scheduleServerSync = useCallback(
     (nextZoom, nextOffsetX, nextOffsetY, nextBrightness, nextContrast) => {
@@ -810,6 +825,18 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                   ))}
                 </div>
                 <p className="text-xs text-gray-400 mt-1.5">300 DPI standard · 200 DPI NSDL · 600 DPI UTI sig</p>
+                {!spec.isSignature && (
+                  <label className="mt-3 flex items-start gap-2 text-xs text-gray-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={skipAi}
+                      disabled={stage === "processing" || isReframing}
+                      onChange={(e) => setSkipAi(e.target.checked)}
+                      className="mt-0.5 rounded border-gray-300"
+                    />
+                    <span>Background already plain (Skip AI · Instant)</span>
+                  </label>
+                )}
               </div>
 
               {!spec.isSignature && (
@@ -1067,6 +1094,19 @@ export default function PhotoEditor({ initialType = null, compact = false }) {
                 <div className="text-4xl mb-4 animate-spin-slow inline-block">⚙️</div>
                 <div className="font-semibold mb-2">Processing your photo…</div>
                 <div className="text-sm text-gray-500">{statusText}</div>
+                {aiProgress !== null && (
+                  <div className="mt-4 max-w-xs mx-auto space-y-1.5">
+                    <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-blue-700 transition-all duration-200"
+                        style={{ width: `${aiProgress}%` }}
+                      />
+                    </div>
+                    <div className="text-xs font-semibold text-blue-700">
+                      AI model: {aiProgress}% (cached after first use)
+                    </div>
+                  </div>
+                )}
                 {originalUrl && (
                   <div className="mt-6">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

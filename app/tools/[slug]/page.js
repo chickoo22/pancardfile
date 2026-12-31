@@ -140,6 +140,44 @@ export default async function SeoToolPage({ params }) {
             </div>
           ))}
         </div>
+
+        <section className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <h2 className="font-bold text-base text-gray-900">Other Photo, Print &amp; Exam Tools</h2>
+          <div className="flex flex-wrap gap-2 text-xs">
+            {Object.entries(SEO_PAGES)
+              .filter(([s]) => s !== slug)
+              .map(([s, p]) => (
+                <Link
+                  key={s}
+                  href={`/tools/${s}`}
+                  className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400"
+                >
+                  {p.h1}
+                </Link>
+              ))}
+            <Link href="/tools/form-bundle" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Photo + Signature Bundle
+            </Link>
+            <Link href="/tools/photo-checker" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Photo Compliance Checker
+            </Link>
+            <Link href="/tools/id-card-print" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              ID Card Front + Back A4 Print
+            </Link>
+            <Link href="/tools/print-sheet" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              4×6 &amp; A4 Print Sheet Builder
+            </Link>
+            <Link href="/tools/pdf-compressor" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              PDF Size Compressor
+            </Link>
+            <Link href="/tools/exam-age-calculator" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              Govt Exam Age Calculator
+            </Link>
+            <Link href="/tools/cgpa-to-percentage" className="px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-blue-700 font-medium hover:border-blue-400">
+              CGPA to Percentage
+            </Link>
+          </div>
+        </section>
       </div>
     </main>
   );

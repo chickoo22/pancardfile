@@ -60,6 +60,71 @@ export default function GuidesClient({ examGuides }) {
         "IBPS, SSC आणि शिष्यवृत्ती पोर्टलसाठी अचूक KB आणि पिक्सेल साइज मार्गदर्शन."
       ),
     },
+    {
+      href: "/tools/photo-checker",
+      title: pick(
+        "How to Check Photo Compliance Before Portal Upload",
+        "पोर्टल अपलोड से पहले फोटो क्वालिटी कैसे जांचें",
+        "पोर्टलवर अपलोड करण्यापूर्वी फोटोची गुणवत्ता कशी तपासावी"
+      ),
+      desc: pick(
+        "Verify KB limit, pixel size, JPEG format, lighting, and face centering locally.",
+        "KB सीमा, पिक्सेल साइज, JPEG फॉर्मेट, रोशनी और चेहरा अपने ब्राउज़र में जांचें।",
+        "KB मर्यादा, पिक्सेल साइज, JPEG फॉरमॅट, प्रकाश आणि चेहरा ब्राउझरमध्ये तपासा."
+      ),
+    },
+    {
+      href: "/tools/id-card-print",
+      title: pick(
+        "How to Print Aadhaar or PAN Front + Back on One A4 Sheet",
+        "आधार या पैन का आगे + पीछे एक A4 शीट पर कैसे प्रिंट करें",
+        "आधार किंवा पॅनची पुढील व मागील बाजू एका A4 शीटवर कशी प्रिंट करावी"
+      ),
+      desc: pick(
+        "Arrange CR80 or large ID card scans side-by-side at 300 DPI for cyber cafe printing.",
+        "साइबर कैफे प्रिंटिंग के लिए CR80 या बड़े साइज में दोनों तरफ के स्कैन सेट करें।",
+        "सायबर कॅफे प्रिंटिंगसाठी CR80 किंवा मोठ्या साइजमध्ये दोन्ही बाजूंचे स्कॅन सेट करा."
+      ),
+    },
+    {
+      href: "/tools/print-sheet",
+      title: pick(
+        "How to Make a 4×6 or A4 Sheet From a Ready Passport Photo",
+        "तैयार पासपोर्ट फोटो से 4×6 या A4 प्रिंट शीट कैसे बनाएं",
+        "तयार पासपोर्ट फोटोवरून 4×6 किंवा A4 प्रिंट शीट कशी बनवावी"
+      ),
+      desc: pick(
+        "Pack 4 to 12+ copies of any already-cropped photo as 300 DPI JPG or PDF.",
+        "किसी भी तैयार फोटो की 4 से 12+ कॉपी 300 DPI JPG या PDF में पैक करें।",
+        "कोणत्याही तयार फोटोच्या ४ ते १२+ प्रती 300 DPI JPG किंवा PDF मध्ये सेट करा."
+      ),
+    },
+    {
+      href: "/tools/exam-age-calculator",
+      title: pick(
+        "How to Calculate Exact Age on UPSC, SSC & IBPS Cutoff Dates",
+        "UPSC, SSC और IBPS कट-ऑफ तारीख पर सटीक उम्र कैसे निकालें",
+        "UPSC, SSC आणि IBPS कट-ऑफ तारखेला अचूक वय कसे काढावे"
+      ),
+      desc: pick(
+        "Compute Years, Months, and Days with OBC, SC/ST, and PwBD relaxation checks.",
+        "OBC, SC/ST और PwBD छूट के साथ साल, महीने और दिन में सटीक गणना करें।",
+        "OBC, SC/ST आणि PwBD सवलतीसह वर्षे, महिने आणि दिवसांत अचूक मोजणी करा."
+      ),
+    },
+    {
+      href: "/tools/cgpa-to-percentage",
+      title: pick(
+        "How to Convert CGPA & SGPA to Percentage for Govt Forms",
+        "सरकारी फॉर्म के लिए CGPA और SGPA को प्रतिशत में कैसे बदलें",
+        "सरकारी फॉर्मसाठी CGPA आणि SGPA चे टक्केवारीत रूपांतरण कसे करावे"
+      ),
+      desc: pick(
+        "Use CBSE, AICTE, VTU, or Mumbai University rules for SSC, UPSC, and PSU portals.",
+        "SSC, UPSC और PSU पोर्टल के लिए CBSE, AICTE, VTU या मुंबई यूनिवर्सिटी नियम चुनें।",
+        "SSC, UPSC आणि PSU पोर्टलसाठी CBSE, AICTE, VTU किंवा मुंबई विद्यापीठ नियम वापरा."
+      ),
+    },
   ];
 
   const openLabel = pick("Open →", "खोलें →", "उघडा →");

@@ -3,6 +3,7 @@ import "./globals.css";
 import { LangProvider } from "@/components/LangProvider";
 import DpdpBanner from "@/components/DpdpBanner";
 import ScrollToTop from "@/components/ScrollToTop";
+import Analytics from "@/components/Analytics";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }) {
           {children}
           <ScrollToTop />
           <DpdpBanner />
+          <Analytics />
         </LangProvider>
       </body>
     </html>

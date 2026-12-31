@@ -53,6 +53,81 @@ export default function ToolsHubClient() {
       ),
       badge: pick("EXIF Stripped", "EXIF हटाया गया", "EXIF काढलेले"),
     },
+    {
+      href: "/tools/photo-checker",
+      icon: "✅",
+      title: pick(
+        "Photo Compliance Checker",
+        "फोटो क्वालिटी और साइज चेकर",
+        "फोटो गुणवत्ता आणि साइज तपासणी"
+      ),
+      desc: pick(
+        "Verify if an existing photo passes PAN, Passport, SSC, UPSC, or Visa KB, pixel, lighting & face rules.",
+        "जांचें कि आपकी मौजूदा फोटो पैन, पासपोर्ट, SSC, UPSC या वीज़ा के नियमों पर खरी उतरती है या नहीं।",
+        "तुमचा सध्याचा फोटो पॅन, पासपोर्ट, SSC, UPSC किंवा व्हिसाच्या नियमांनुसार योग्य आहे का ते तपासा."
+      ),
+      badge: pick("Browser-Only", "सिर्फ ब्राउज़र", "फक्त ब्राउझर"),
+    },
+    {
+      href: "/tools/print-sheet",
+      icon: "🖨️",
+      title: pick(
+        "4×6 & A4 Print Sheet Builder",
+        "4×6 और A4 फोटो प्रिंट शीट मेकर",
+        "4×6 आणि A4 फोटो प्रिंट शीट मेकर"
+      ),
+      desc: pick(
+        "Pack multiple copies of a ready passport or visa photo onto an A4 or 4×6 sheet (JPG + PDF).",
+        "तैयार पासपोर्ट या वीज़ा फोटो की कई कॉपी A4 या 4×6 प्रिंट शीट पर सेट करें।",
+        "तयार पासपोर्ट किंवा व्हिसा फोटोच्या अनेक प्रती A4 किंवा 4×6 प्रिंट शीटवर सेट करा."
+      ),
+      badge: pick("300 DPI", "300 DPI", "300 DPI"),
+    },
+    {
+      href: "/tools/id-card-print",
+      icon: "🪪",
+      title: pick(
+        "ID Card Front + Back Print Sheet (A4)",
+        "ID कार्ड आगे + पीछे प्रिंट शीट (A4)",
+        "ID कार्ड पुढे + मागे प्रिंट शीट (A4)"
+      ),
+      desc: pick(
+        "Place Aadhaar, PAN, or Voter ID front and back cleanly on one printable 300 DPI A4 sheet.",
+        "आधार, पैन या वोटर ID के आगे और पीछे के हिस्से को एक A4 प्रिंट शीट पर सेट करें।",
+        "आधार, पॅन किंवा मतदार ओळखपत्राची पुढील व मागील बाजू एका A4 शीटवर प्रिंटसाठी सेट करा."
+      ),
+      badge: pick("Cyber Cafe", "साइबर कैफे", "सायबर कॅफे"),
+    },
+    {
+      href: "/tools/exam-age-calculator",
+      icon: "🎂",
+      title: pick(
+        "Govt Exam Age Calculator",
+        "सरकारी परीक्षा आयु कैलकुलेटर",
+        "सरकारी परीक्षा वय कॅल्क्युलेटर"
+      ),
+      desc: pick(
+        "Calculate exact age in Years, Months, Days on UPSC, SSC, IBPS cutoff dates with relaxation check.",
+        "UPSC, SSC, IBPS की कट-ऑफ तारीख पर साल, महीने और दिन में सटीक उम्र व छूट की जांच करें।",
+        "UPSC, SSC, IBPS कट-ऑफ तारखेनुसार वर्षे, महिने, दिवसांत अचूक वय व सवलत तपासा."
+      ),
+      badge: pick("Exam Utility", "परीक्षा टूल", "परीक्षा साधन"),
+    },
+    {
+      href: "/tools/cgpa-to-percentage",
+      icon: "🎓",
+      title: pick(
+        "CGPA & SGPA to Percentage Converter",
+        "CGPA और SGPA से प्रतिशत कन्वर्टर",
+        "CGPA आणि SGPA ते टक्केवारी कन्व्हर्टर"
+      ),
+      desc: pick(
+        "Convert CGPA or semester SGPAs to percentage using CBSE, AICTE, VTU, or Mumbai University rules.",
+        "CBSE, AICTE, VTU या मुंबई यूनिवर्सिटी नियमों से CGPA/SGPA को प्रतिशत में बदलें।",
+        "CBSE, AICTE, VTU किंवा मुंबई विद्यापीठ नियमांनुसार CGPA/SGPA चे टक्केवारीत रूपांतर करा."
+      ),
+      badge: pick("Exam Utility", "परीक्षा टूल", "परीक्षा साधन"),
+    },
   ];
 
   const pdfTools = [
@@ -176,9 +251,9 @@ export default function ToolsHubClient() {
           </h1>
           <p className="text-gray-500 text-sm">
             {pick(
-              "Everything needed for Passport, PAN, UPSC, SSC, NEET, and Visa portals — private, free, and zero data stored.",
-              "पासपोर्ट, पैन, UPSC, SSC, NEET और वीज़ा पोर्टल के लिए ज़रूरी सभी टूल्स — सुरक्षित, मुफ्त और बिना डेटा सेव किए।",
-              "पासपोर्ट, पॅन, UPSC, SSC, NEET आणि व्हिसा पोर्टलसाठी लागणारी सर्व साधने — सुरक्षित, मोफत आणि डेटा सेव्ह न करता."
+              "Everything needed for Passport, PAN, UPSC, SSC, NEET, and Visa portals. Private, free, and zero data stored.",
+              "पासपोर्ट, पैन, UPSC, SSC, NEET और वीज़ा पोर्टल के लिए ज़रूरी सभी टूल्स। सुरक्षित, मुफ्त और बिना डेटा सेव किए।",
+              "पासपोर्ट, पॅन, UPSC, SSC, NEET आणि व्हिसा पोर्टलसाठी लागणारी सर्व साधने. सुरक्षित, मोफत आणि डेटा सेव्ह न करता."
             )}
           </p>
         </div>

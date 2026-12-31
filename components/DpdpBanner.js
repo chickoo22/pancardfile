@@ -6,12 +6,12 @@ import { useLang } from "@/components/LangProvider";
 const CONSENT_KEY = "photoready_dpdp_consent";
 const listeners = new Set();
 
-function subscribeConsent(cb) {
+export function subscribeConsent(cb) {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
 
-function getConsentSnapshot() {
+export function getConsentSnapshot() {
   try {
     const saved = window.localStorage.getItem(CONSENT_KEY);
     if (saved) return saved;

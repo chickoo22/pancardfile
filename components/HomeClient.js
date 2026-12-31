@@ -1,312 +1,465 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import { ResetConsentButton } from "@/components/DpdpBanner";
 import { useLang } from "@/components/LangProvider";
 
-const GROUP_TITLES = {
-  "Indian IDs & Exams": {
-    en: "Indian IDs & Exams",
-    hi: "भारतीय पहचान पत्र और परीक्षाएं",
-    mr: "भारतीय ओळखपत्रे आणि परीक्षा",
-  },
-  "US, UK, Canada & International": {
-    en: "US, UK, Canada & International",
-    hi: "US, UK, कनाडा और अंतर्राष्ट्रीय",
-    mr: "US, UK, कॅनडा आणि आंतरराष्ट्रीय",
-  },
-  "Signatures & Custom Size": {
-    en: "Signatures & Custom Size",
-    hi: "सिग्नेचर और कस्टम साइज",
-    mr: "सही आणि कस्टम साइज",
-  },
-};
-
 export default function HomeClient({ docGroups }) {
-  const { lang, pick } = useLang();
+  const { pick } = useLang();
+  const [activeTab, setActiveTab] = useState("passport");
+
+  const passportItems =
+    docGroups.find((g) => g.title === "US, UK, Canada & International")?.items || [];
+  const indianExamItems =
+    docGroups.find((g) => g.title === "Indian IDs & Exams")?.items || [];
+  const signatureItems =
+    docGroups.find((g) => g.title === "Signatures & Custom Size")?.items || [];
+
+  const panAndExamItems = [...indianExamItems, ...signatureItems];
+
+  const utilityTools = [
+    {
+      href: "/tools/form-bundle",
+      icon: "📦",
+      name: pick("Form Ready Bundle (Photo + Signature)", "फॉर्म रेडी बंडल (फोटो + सिग्नेचर)", "फॉर्म रेडी बंडल (फोटो + सही)"),
+      desc: pick("Photo + Signature in one ZIP", "एक ZIP में फोटो + सिग्नेचर", "एका ZIP मध्ये फोटो + सही"),
+    },
+    {
+      href: "/tools/photo-checker",
+      icon: "✅",
+      name: pick("Photo Compliance Checker", "फोटो क्वालिटी चेकर", "फोटो गुणवत्ता तपासणी"),
+      desc: pick("Verify KB, px, lighting & face", "KB, पिक्सेल, रोशनी और चेहरा जांचें", "KB, पिक्सेल, प्रकाश आणि चेहरा तपासा"),
+    },
+    {
+      href: "/tools/id-card-print",
+      icon: "🪪",
+      name: pick("ID Card Front + Back Print (A4)", "ID कार्ड आगे + पीछे प्रिंट (A4)", "ID कार्ड पुढे + मागे प्रिंट (A4)"),
+      desc: pick("Aadhaar/PAN front + back on A4", "आधार/पैन आगे-पीछे एक A4 पर", "आधार/पॅन पुढे-मागे एका A4 वर"),
+    },
+    {
+      href: "/tools/print-sheet",
+      icon: "🖨️",
+      name: pick("4×6 & A4 Print Sheet Builder", "4×6 और A4 प्रिंट शीट मेकर", "4×6 आणि A4 प्रिंट शीट मेकर"),
+      desc: pick("Pack ready photos for printing", "तैयार फोटो की प्रिंट शीट बनाएं", "तयार फोटोची प्रिंट शीट बनवा"),
+    },
+    {
+      href: "/tools/pdf-compressor",
+      icon: "🗜️",
+      name: pick("PDF Size Compressor", "PDF साइज कंप्रेसर", "PDF साइज कॉम्प्रेसर"),
+      desc: pick("Shrink PDFs to 100–300 KB", "100–300 KB में PDF छोटा करें", "100–300 KB मध्ये PDF लहान करा"),
+    },
+    {
+      href: "/tools/unlock-pdf",
+      icon: "🔓",
+      name: pick("Unlock e-Aadhaar / e-PAN PDF", "ई-आधार / ई-पैन PDF अनलॉक", "ई-आधार / ई-पॅन PDF अनलॉक"),
+      desc: pick("Remove password locally", "ब्राउज़र में पासवर्ड हटाएं", "ब्राउझरमध्ये पासवर्ड काढा"),
+    },
+    {
+      href: "/tools/image-resizer",
+      icon: "📐",
+      name: pick("Certificate & Marksheet Resizer", "मार्कशीट और सर्टिफिकेट रीसाइज़र", "मार्कशीट आणि प्रमाणपत्र रीसाइझर"),
+      desc: pick("Exact KB & pixel compression", "सटीक KB और पिक्सेल साइज", "अचूक KB आणि पिक्सेल साइज"),
+    },
+    {
+      href: "/tools/image-to-pdf",
+      icon: "📄",
+      name: pick("Image to PDF Merger", "इमेज से PDF मर्जर", "इमेज ते PDF मर्जर"),
+      desc: pick("Combine scans under 300 KB", "स्कैन को 300 KB PDF में जोड़ें", "स्कॅन 300 KB PDF मध्ये जोडा"),
+    },
+    {
+      href: "/tools/exam-age-calculator",
+      icon: "🎂",
+      name: pick("Govt Exam Age Calculator", "सरकारी परीक्षा आयु कैलकुलेटर", "सरकारी परीक्षा वय कॅल्क्युलेटर"),
+      desc: pick("Exact age on cutoff dates", "कट-ऑफ तारीख पर सटीक उम्र", "कट-ऑफ तारखेला अचूक वय"),
+    },
+    {
+      href: "/tools/cgpa-to-percentage",
+      icon: "🎓",
+      name: pick("CGPA & SGPA to Percentage", "CGPA और SGPA से प्रतिशत", "CGPA आणि SGPA ते टक्केवारी"),
+      desc: pick("CBSE, AICTE, VTU & Mumbai rules", "यूनिवर्सिटी नियमों से प्रतिशत", "विद्यापीठ नियमांनुसार टक्केवारी"),
+    },
+  ];
 
   const steps = [
     {
-      step: "1",
-      icon: "📸",
-      title: pick("Upload Selfie", "सेल्फी अपलोड करें", "सेल्फी अपलोड करा"),
+      num: "01",
+      title: pick("Upload or Use Camera Oval", "सेल्फी अपलोड करें या कैमरा खोलें", "सेल्फी अपलोड करा किंवा कॅमेरा वापरा"),
       desc: pick(
-        "Take a clear photo with your phone or upload from gallery. No studio needed.",
-        "फोन से साफ फोटो लें या गैलरी से अपलोड करें। स्टूडियो जाने की ज़रूरत नहीं।",
-        "फोनवरून स्पष्ट फोटो घ्या किंवा गॅलरीतून अपलोड करा. स्टुडिओची गरज नाही."
+        "Upload from phone or align your face inside our green/red MediaPipe oval guide.",
+        "फोन से अपलोड करें या हरे/लाल फेस-ओवल गाइड में फोटो खींचें।",
+        "फोनवरून अपलोड करा किंवा हिरव्या/लाल फेस-ओव्हल गाइडमध्ये फोटो घ्या."
       ),
     },
     {
-      step: "2",
-      icon: "⚡",
-      title: pick("AI Processes It", "AI तुरंत तैयार करता है", "AI झटपट तयार करते"),
+      num: "02",
+      title: pick("On-Device AI & Exact Crop", "ऑन-डिवाइस AI और सटीक क्रॉप", "ऑन-डिव्हाइस AI आणि अचूक क्रॉप"),
       desc: pick(
-        "We remove the background, add a white one, crop to the exact size and compress to the document's file-size limit.",
-        "बैकग्राउंड हटाकर सफेद बैकग्राउंड जोड़ता है, सटीक साइज में क्रॉप और KB सीमा में कंप्रेस करता है।",
-        "बॅकग्राउंड काढून पांढरा बॅकग्राउंड लावते, अचूक साइजमध्ये क्रॉप आणि KB मर्यादेत कॉम्प्रेस करते."
+        "Background is removed in your browser, replaced with official white/grey, and compressed to exact KB.",
+        "ब्राउज़र में बैकग्राउंड हटकर सही रंग लगता है और फ़ाइल तय KB सीमा में सेट होती है।",
+        "ब्राउझरमध्ये बॅकग्राउंड बदलून योग्य रंग लावला जातो आणि फाइल अचूक KB मध्ये सेट होते."
       ),
     },
     {
-      step: "3",
-      icon: "👀",
-      title: pick("Check Preview", "प्रीव्यू जांचें", "प्रीव्यू तपासा"),
+      num: "03",
+      title: pick("Download Single + A4 Sheet", "सिंगल फोटो + A4 शीट डाउनलोड करें", "सिंगल फोटो + A4 शीट डाउनलोड करा"),
       desc: pick(
-        "Verify your photo looks centered and clear against the plain white background.",
-        "सुनिश्चित करें कि आपका चेहरा बीच में और सादे बैकग्राउंड पर साफ दिख रहा है।",
-        "तुमचा चेहरा मध्यभागी आणि साध्या बॅकग्राउंडवर स्पष्ट दिसत असल्याची खात्री करा."
-      ),
-    },
-    {
-      step: "4",
-      icon: "✅",
-      title: pick("Download & Print", "डाउनलोड और प्रिंट करें", "डाउनलोड आणि प्रिंट करा"),
-      desc: pick(
-        "Download both the single photo and A4 print sheet for free. Print at any cyber cafe.",
-        "सिंगल फोटो और A4 प्रिंट शीट दोनों मुफ्त डाउनलोड करें। किसी भी साइबर कैफे से प्रिंट करवाएं।",
-        "सिंगल फोटो आणि A4 प्रिंट शीट दोन्ही मोफत डाउनलोड करा. कोणत्याही सायबर कॅफेमध्ये प्रिंट करा."
+        "Save the portal-ready JPEG plus 8-up A4 and 4×6 print sheets with zero watermarks.",
+        "बिना किसी वॉटरमार्क के सिंगल JPEG और A4 / 4×6 प्रिंट शीट तुरंत डाउनलोड करें।",
+        "वॉटरमार्कशिवाय सिंगल JPEG आणि A4 / 4×6 प्रिंट शीट लगेच डाउनलोड करा."
       ),
     },
   ];
 
-  const features = [
+  const faqs = [
     {
-      icon: "🤖",
-      title: pick("AI Background Removal", "AI बैकग्राउंड रिमूवल", "AI बॅकग्राउंड रिमूव्हल"),
-      desc: pick(
-        "Instant white background, no green screen needed",
-        "तुरंत सफेद बैकग्राउंड, किसी ग्रीन स्क्रीन की ज़रूरत नहीं",
-        "झटपट पांढरा बॅकग्राउंड, ग्रीन स्क्रीनची गरज नाही"
+      q: pick("Are my selfies or Aadhaar PDFs stored on your server?", "क्या मेरी फोटो या आधार PDF सर्वर पर सेव होती है?", "माझे फोटो किंवा आधार PDF सर्व्हरवर सेव्ह केले जातात का?"),
+      a: pick(
+        "No. AI background cutouts and all PDF tools run inside your browser. Server-side 300 DPI resizing runs in memory only, strips EXIF/GPS, and never writes files to disk.",
+        "नहीं। AI बैकग्राउंड रिमूवल और सभी PDF टूल्स आपके ब्राउज़र में चलते हैं। सर्वर पर सिर्फ मेमोरी में साइज सेट होता है और कोई फ़ाइल सेव नहीं होती।",
+        "नाही. AI बॅकग्राउंड रिमूव्हल आणि सर्व PDF साधने तुमच्या ब्राउझरमध्ये चालतात. सर्व्हरवर कोणतीही फाइल सेव्ह केली जात नाही."
       ),
     },
     {
-      icon: "📐",
-      title: pick("Exact Government Specs", "सटीक सरकारी मापदंड", "अचूक सरकारी मापदंड"),
-      desc: pick(
-        "Correct dimensions and the right file-size limit for each document (50KB for passports)",
-        "हर डॉक्यूमेंट के लिए सही पिक्सेल साइज और KB सीमा (पासपोर्ट के लिए 50KB)",
-        "प्रत्येक कागदपत्रासाठी योग्य पिक्सेल साइज आणि KB मर्यादा (पासपोर्टसाठी 50KB)"
+      q: pick("Is PhotoReady India really free with no watermarks?", "क्या यह सच में बिना वॉटरमार्क के मुफ्त है?", "हे खरंच वॉटरमार्कशिवाय मोफत आहे का?"),
+      a: pick(
+        "Yes. All photo presets, drawn signatures, A4/4×6 print sheets, and PDF utilities are 100% free with zero watermarks and no sign-up.",
+        "हाँ। सभी फोटो साइज, सिग्नेचर, A4/4×6 प्रिंट शीट और PDF टूल्स बिना किसी वॉटरमार्क या साइन-अप के 100% मुफ्त हैं।",
+        "होय. सर्व फोटो साइज, सही, A4/4×6 प्रिंट शीट आणि PDF टूल्स कोणत्याही वॉटरमार्क किंवा साइन-अपशिवाय 100% मोफत आहेत."
       ),
     },
     {
-      icon: "🔐",
-      title: pick("Background Removed On Your Device", "बैकग्राउंड आपके डिवाइस पर हटता है", "बॅकग्राउंड तुमच्या डिव्हाइसवर हटवले जाते"),
-      desc: pick(
-        "The cut-out happens in your browser, so your original selfie isn't uploaded for that step",
-        "कट-आउट आपके ब्राउज़र में होता है, इसलिए असली सेल्फी सर्वर पर नहीं जाती",
-        "कट-आउट तुमच्या ब्राउझरमध्ये होते, त्यामुळे मूळ सेल्फी सर्व्हरवर अपलोड होत नाही"
+      q: pick("Can I add Name and Date below my SSC / UPSC photo?", "क्या SSC / UPSC फोटो के नीचे नाम और तारीख लिख सकते हैं?", "SSC / UPSC फोटोखाली नाव आणि तारीख टाकता येते का?"),
+      a: pick(
+        "Yes. Select any exam preset in the Photo Editor and turn on the Name & Date strip option to print it cleanly at the bottom.",
+        "हाँ। फोटो एडिटर में परीक्षा चुनें और Name & Date विकल्प ऑन करें।",
+        "होय. फोटो एडिटरमध्ये परीक्षा निवडा आणि Name & Date पर्याय चालू करा."
       ),
     },
     {
-      icon: "🖨️",
-      title: pick("Print-Ready Layout", "प्रिंट-रेडी शीट", "प्रिंट-रेडी लेआउट"),
-      desc: pick(
-        "8 photos on one A4 sheet, ready for cyber cafe printing",
-        "एक A4 शीट पर 8 फोटो, साइबर कैफे से प्रिंट करने के लिए तैयार",
-        "एका A4 शीटवर 8 फोटो, सायबर कॅफे प्रिंटिंगसाठी तयार"
-      ),
-    },
-    {
-      icon: "📱",
-      title: pick("Works on Mobile", "मोबाइल पर आसान", "मोबाईलवर सहज चालते"),
-      desc: pick(
-        "Upload from phone, download instantly, no app install needed",
-        "फोन से अपलोड करें, तुरंत डाउनलोड करें — कोई ऐप इंस्टॉल नहीं",
-        "फोनवरून अपलोड करा, लगेच डाउनलोड करा — कोणत्याही ॲपची गरज नाही"
-      ),
-    },
-    {
-      icon: "🔒",
-      title: pick("Photos Not Stored", "फोटो सेव नहीं होती", "फोटो सेव्ह केले जात नाहीत"),
-      desc: pick(
-        "Photos are processed in memory and never saved on our servers",
-        "फोटो सिर्फ मेमोरी में प्रोसेस होती है और सर्वर पर कभी सेव नहीं होती",
-        "फोटो फक्त मेमरीमध्ये प्रोसेस होतात आणि सर्व्हरवर कधीही साठवले जात नाहीत"
+      q: pick("Which countries and visas are supported?", "कौन-कौन से देशों के वीज़ा फोटो बन सकते हैं?", "कोणत्या देशांचे व्हिसा फोटो बनवता येतात?"),
+      a: pick(
+        "Indian Passport, NSDL/UTI PAN, US DS-160 (2×2 in), UK Visa (light grey), Schengen Visa, Canada Visa, plus IELTS, USMLE, and SAT presets.",
+        "भारतीय पासपोर्ट, NSDL/UTI पैन, US (2×2), UK (हल्का ग्रे), शेंगेन, कनाडा वीज़ा और IELTS/SAT प्रीसेट उपलब्ध हैं।",
+        "भारतीय पासपोर्ट, NSDL/UTI पॅन, US (2×2), UK (फिकट राखाडी), शेंगेन, कॅनडा व्हिसा आणि IELTS/SAT प्रीसेट्स उपलब्ध आहेत."
       ),
     },
   ];
+
+  const renderPresetRows = (items) => (
+    <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 grid grid-cols-1 md:grid-cols-2 md:divide-y-0">
+      {items.map((d) => (
+        <div
+          key={d.name}
+          className="flex items-center justify-between px-4 py-3 hover:bg-blue-50/40 transition-colors border-b border-gray-100 md:odd:border-r group"
+        >
+          <Link href={`/editor?type=${encodeURIComponent(d.name)}`} className="flex items-center gap-3 min-w-0 flex-1">
+            <span className="text-xl shrink-0">{d.icon}</span>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-gray-800 group-hover:text-blue-700 truncate">{d.name}</div>
+              <div className="text-xs text-gray-500">{d.size} · {d.bg}</div>
+            </div>
+          </Link>
+          <div className="flex items-center gap-2 shrink-0 ml-3">
+            {d.seoSlug && (
+              <Link
+                href={`/tools/${d.seoSlug}`}
+                className="text-[11px] font-medium text-gray-500 hover:text-blue-700 px-2 py-0.5 rounded bg-gray-100 hover:bg-blue-50"
+              >
+                {pick("Specs", "नियम", "नियम")}
+              </Link>
+            )}
+            <Link href={`/editor?type=${encodeURIComponent(d.name)}`} className="text-xs font-semibold text-blue-700">
+              {pick("Select →", "चुनें →", "निवडा →")}
+            </Link>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
-    <main className="flex flex-col min-h-screen">
+    <main className="flex flex-col min-h-screen bg-white text-gray-900">
       <SiteNav current="home" />
 
-      {/* HERO */}
-      <section className="bg-gradient-to-br from-blue-700 to-blue-900 text-white py-20 px-6 text-center">
-        <div className="max-w-3xl mx-auto">
-          <div className="inline-block bg-blue-600 text-blue-100 text-xs font-semibold px-3 py-1 rounded-full mb-4">
-            {pick("300 DPI · No Watermarks", "300 DPI · बिना वॉटरमार्क", "300 DPI · वॉटरमार्कशिवाय")}
-          </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
-            {pick(
-              "Instant Indian Passport & PAN Card Photos",
-              "तुरंत पासपोर्ट और पैन कार्ड फोटो बनाएं",
-              "झटपट पासपोर्ट आणि पॅन कार्ड फोटो बनवा"
-            )}
-          </h1>
-          <p className="text-blue-200 text-lg mb-8 max-w-xl mx-auto">
-            {pick(
-              "Upload a selfie. AI adds a white background, crops to the exact size and meets the file-size limit. Download for free. Print at any cyber cafe.",
-              "सेल्फी अपलोड करें। AI सफेद बैकग्राउंड जोड़ता है, सही साइज में क्रॉप और KB लिमिट में सेट करता है। मुफ्त डाउनलोड करें और साइबर कैफे से प्रिंट करवाएं।",
-              "सेल्फी अपलोड करा. AI पांढरा बॅकग्राउंड लावते, अचूक साइजमध्ये क्रॉप करून KB मर्यादेत सेट करते. मोफत डाउनलोड करा आणि सायबर कॅफेतून प्रिंट करा."
-            )}
-          </p>
-          <Link
-            href="/editor"
-            className="inline-block bg-white text-blue-800 hover:bg-blue-50 font-bold px-8 py-4 rounded-xl text-lg shadow-lg transition-colors"
-          >
-            {pick("Upload Your Selfie — Free", "अपनी सेल्फी अपलोड करें — मुफ्त", "तुमची सेल्फी अपलोड करा — मोफत")}
-          </Link>
-          <p className="text-blue-300 text-sm mt-4">
-            {pick(
-              "Includes single photo & A4 print sheet",
-              "सिंगल फोटो और A4 प्रिंट शीट दोनों शामिल हैं",
-              "सिंगल फोटो आणि A4 प्रिंट शीट दोन्ही समाविष्ट"
-            )}
-          </p>
-        </div>
-      </section>
+      {/* SPLIT SAAS HERO (OPTION A: CLEAN LIGHT BLUE & WHITE) */}
+      <section className="bg-gradient-to-b from-blue-50/80 via-white to-white border-b border-gray-100 py-14 sm:py-20 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full">
+              <span>⚡ {pick("On-Device AI · 300 DPI · Zero Storage", "ऑन-डिवाइस AI · 300 DPI · जीरो स्टोरेज", "ऑन-डिव्हाइस AI · 300 DPI · झिरो स्टोरेज")}</span>
+            </div>
 
-      {/* DOC TYPES (GROUPED COMPACT LISTS) */}
-      <section className="py-14 px-6 bg-gray-50">
-        <div className="max-w-4xl mx-auto space-y-8">
-          <h2 className="text-2xl font-bold text-center">
-            {pick("Supported Document Types", "उपलब्ध डॉक्यूमेंट साइज", "उपलब्ध कागदपत्रांचे साइज")}
-          </h2>
-          {docGroups.map((group) => (
-            <div key={group.title} className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 px-1">
-                {GROUP_TITLES[group.title]?.[lang] || group.title}
-              </h3>
-              <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 grid grid-cols-1 md:grid-cols-2 md:divide-y-0">
-                {group.items.map((d) => (
-                  <div
-                    key={d.name}
-                    className="flex items-center justify-between px-4 py-3 hover:bg-blue-50/50 transition-colors border-b border-gray-100 md:odd:border-r group"
-                  >
-                    <Link
-                      href={`/editor?type=${encodeURIComponent(d.name)}`}
-                      className="flex items-center gap-3 min-w-0 flex-1"
-                    >
-                      <span className="text-xl shrink-0">{d.icon}</span>
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-gray-800 group-hover:text-blue-700 truncate">
-                          {d.name}
-                        </div>
-                        <div className="text-xs text-gray-500">{d.size} · {d.bg}</div>
-                      </div>
-                    </Link>
-                    <div className="flex items-center gap-2 shrink-0 ml-3">
-                      {d.seoSlug && (
-                        <Link
-                          href={`/tools/${d.seoSlug}`}
-                          className="text-[11px] font-medium text-gray-500 hover:text-blue-700 px-2 py-0.5 rounded bg-gray-100 hover:bg-blue-50"
-                        >
-                          {pick("Specs", "नियम", "नियम")}
-                        </Link>
-                      )}
-                      <Link
-                        href={`/editor?type=${encodeURIComponent(d.name)}`}
-                        className="text-xs font-semibold text-blue-700"
-                      >
-                        {pick("Select →", "चुनें →", "निवडा →")}
-                      </Link>
-                    </div>
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-gray-900 leading-tight">
+              {pick(
+                "Passport, PAN & Exam Photos in 30 Seconds",
+                "पासपोर्ट, पैन और परीक्षा फोटो 30 सेकंड में तैयार",
+                "पासपोर्ट, पॅन आणि परीक्षा फोटो ३० सेकंदांत तयार"
+              )}
+            </h1>
+
+            <p className="text-base sm:text-lg text-gray-600 max-w-xl leading-relaxed">
+              {pick(
+                "Remove messy backgrounds on your device, crop to exact government dimensions, verify portal compliance, and download 8-up A4 print sheets for free.",
+                "अपने डिवाइस पर बैकग्राउंड हटाएं, सरकारी साइज में क्रॉप करें, क्वालिटी जांचें और A4 प्रिंट शीट मुफ्त डाउनलोड करें।",
+                "तुमच्या डिव्हाइसवर बॅकग्राउंड काढा, सरकारी साइजमध्ये क्रॉप करा, गुणवत्ता तपासा आणि A4 प्रिंट शीट मोफत डाउनलोड करा."
+              )}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/editor"
+                className="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3.5 rounded-xl text-sm sm:text-base shadow-sm transition-colors"
+              >
+                {pick("Launch Photo Editor (Free) →", "फोटो एडिटर खोलें (मुफ्त) →", "फोटो एडिटर उघडा (मोफत) →")}
+              </Link>
+              <Link
+                href="/tools"
+                className="border border-gray-300 hover:border-blue-400 bg-white text-gray-800 font-semibold px-5 py-3.5 rounded-xl text-sm sm:text-base transition-colors"
+              >
+                {pick("PDF & Form Tools", "PDF और फॉर्म टूल्स", "PDF आणि फॉर्म टूल्स")}
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500 pt-1">
+              <span>✓ {pick("On-device AI cutout", "डिवाइस पर AI कटआउट", "डिव्हाइसवर AI कटआउट")}</span>
+              <span>✓ {pick("Zero watermarks", "बिना वॉटरमार्क", "वॉटरमार्कशिवाय")}</span>
+              <span>✓ {pick("EXIF & GPS stripped", "EXIF और GPS डेटा साफ", "EXIF आणि GPS डेटा काढलेला")}</span>
+            </div>
+          </div>
+
+          {/* RIGHT: SAAS PRODUCT PREVIEW CARD */}
+          <div className="lg:col-span-5">
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-lg p-5 space-y-4">
+              <div className="flex items-center justify-between text-xs border-b border-gray-100 pb-3">
+                <span className="font-semibold text-gray-700">PhotoReady Studio · 300 DPI</span>
+                <span className="bg-green-50 text-green-700 border border-green-200 font-semibold px-2.5 py-0.5 rounded-full">
+                  ✅ {pick("Form Ready", "फॉर्म के लिए तैयार", "फॉर्मसाठी तयार")}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 items-center text-center">
+                <div className="bg-gray-100 rounded-xl p-3 border border-gray-200">
+                  <div className="text-3xl mb-1">🤳</div>
+                  <div className="text-[11px] font-medium text-gray-600">{pick("Raw Selfie", "असली सेल्फी", "मूळ सेल्फी")}</div>
+                </div>
+                <div className="bg-blue-50 rounded-xl p-3 border border-blue-200">
+                  <div className="text-3xl mb-1">🪪</div>
+                  <div className="text-[11px] font-semibold text-blue-800">35×45 mm</div>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
+                  <div className="grid grid-cols-4 gap-1 mb-1.5 px-1">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <div key={i} className="h-3.5 rounded-[2px] bg-blue-200 border border-blue-300" />
+                    ))}
                   </div>
-                ))}
+                  <div className="text-[11px] font-medium text-gray-700">A4 · 8 Photos</div>
+                </div>
+              </div>
+
+              <div className="bg-gray-50 rounded-xl p-3 space-y-1.5 text-xs text-gray-700">
+                <div className="flex justify-between">
+                  <span>✅ {pick("File Size", "फ़ाइल साइज", "फाइल साइज")}</span>
+                  <span className="font-semibold text-green-700">34 KB / 50 KB max</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>✅ {pick("Resolution", "रेज़ोल्यूशन", "रिझोल्यूशन")}</span>
+                  <span className="font-semibold text-green-700">413×531 px · 300 DPI</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>✅ {pick("Privacy", "गोपनीयता", "गोपनीयता")}</span>
+                  <span className="font-semibold text-green-700">EXIF Stripped · Zero Storage</span>
+                </div>
               </div>
             </div>
-          ))}
+          </div>
         </div>
       </section>
 
-      {/* HOW IT WORKS */}
-      <section className="py-14 px-6">
-        <div className="max-w-4xl mx-auto">
+      {/* 3-TAB PRODUCT SUITE */}
+      <section className="py-14 px-4 sm:px-6 bg-gray-50 border-b border-gray-100">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">
+                {pick("Choose Your Document or Tool", "अपना डॉक्यूमेंट या टूल चुनें", "तुमचे कागदपत्र किंवा टूल निवडा")}
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">
+                {pick(
+                  "23 official photo & signature presets plus 11 browser-only PDF & print utilities.",
+                  "23 सरकारी फोटो/सिग्नेचर प्रीसेट और 11 ब्राउज़र-आधारित PDF व प्रिंट टूल्स।",
+                  "23 सरकारी फोटो/सही प्रीसेट्स आणि 11 ब्राउझर-आधारित PDF व प्रिंट साधने."
+                )}
+              </p>
+            </div>
+            <div className="inline-flex bg-white border border-gray-200 rounded-xl p-1 text-xs font-semibold shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab("passport")}
+                className={`px-3.5 py-2 rounded-lg transition-colors ${
+                  activeTab === "passport" ? "bg-blue-700 text-white" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {pick("Passport & Visa", "पासपोर्ट और वीज़ा", "पासपोर्ट आणि व्हिसा")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("exams")}
+                className={`px-3.5 py-2 rounded-lg transition-colors ${
+                  activeTab === "exams" ? "bg-blue-700 text-white" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {pick("PAN & Exams", "पैन और परीक्षाएं", "पॅन आणि परीक्षा")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("pdf")}
+                className={`px-3.5 py-2 rounded-lg transition-colors ${
+                  activeTab === "pdf" ? "bg-blue-700 text-white" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {pick("PDF & Print Tools", "PDF और प्रिंट टूल्स", "PDF आणि प्रिंट टूल्स")}
+              </button>
+            </div>
+          </div>
+
+          <div className={activeTab === "passport" ? "block" : "hidden"}>
+            {renderPresetRows(passportItems)}
+          </div>
+
+          <div className={activeTab === "exams" ? "block" : "hidden"}>
+            {renderPresetRows(panAndExamItems)}
+          </div>
+
+          <div className={activeTab === "pdf" ? "block" : "hidden"}>
+            <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 grid grid-cols-1 md:grid-cols-2 md:divide-y-0">
+              {utilityTools.map((tool) => (
+                <Link
+                  key={tool.href}
+                  href={tool.href}
+                  className="flex items-center justify-between px-4 py-3.5 hover:bg-blue-50/40 transition-colors border-b border-gray-100 md:odd:border-r group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xl shrink-0">{tool.icon}</span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-gray-800 group-hover:text-blue-700 truncate">{tool.name}</div>
+                      <div className="text-xs text-gray-500 truncate">{tool.desc}</div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-blue-700 shrink-0 ml-3">
+                    {pick("Open →", "खोलें →", "उघडा →")}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="text-right">
+            <Link href="/tools" className="text-xs font-semibold text-blue-700 hover:underline">
+              {pick("View all tools & PDF utilities →", "सभी टूल्स और PDF यूटिलिटी देखें →", "सर्व टूल्स आणि PDF साधने पहा →")}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 3-STEP WORKFLOW */}
+      <section className="py-14 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl font-bold text-center mb-10">
             {pick("How It Works", "यह कैसे काम करता है", "हे कसे काम करते")}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {steps.map((s) => (
-              <div key={s.step} className="text-center">
-                <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 text-2xl flex items-center justify-center mx-auto mb-3">
-                  {s.icon}
-                </div>
-                <div className="text-xs font-bold text-blue-600 mb-1">
-                  {pick(`STEP ${s.step}`, `स्टेप ${s.step}`, `पायरी ${s.step}`)}
-                </div>
-                <div className="font-semibold mb-1">{s.title}</div>
-                <div className="text-sm text-gray-500">{s.desc}</div>
+              <div key={s.num} className="bg-gray-50 border border-gray-200 rounded-xl p-6">
+                <div className="text-xs font-bold text-blue-700 mb-2">STEP {s.num}</div>
+                <div className="font-bold text-gray-900 mb-1.5">{s.title}</div>
+                <p className="text-sm text-gray-600 leading-relaxed">{s.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* FEATURES */}
-      <section className="py-14 px-6 bg-gray-50">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-center mb-10">
-            {pick("Why PhotoReady India?", "PhotoReady India ही क्यों?", "PhotoReady India का वापरावे?")}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-7">
-            {features.map((f) => (
-              <div key={f.title} className="flex items-start gap-3">
-                <span className="text-2xl shrink-0">{f.icon}</span>
-                <div>
-                  <div className="font-semibold text-gray-900 mb-1">{f.title}</div>
-                  <div className="text-sm text-gray-500">{f.desc}</div>
+      {/* 2-TIER SAAS PLAN COMPARISON */}
+      <section className="py-14 px-4 sm:px-6 bg-gray-50 border-y border-gray-100">
+        <div className="max-w-4xl mx-auto space-y-8">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold">
+              {pick("Simple for Individuals & Cyber Cafes", "छात्रों और साइबर कैफे दोनों के लिए", "विद्यार्थी आणि सायबर कॅफे दोघांसाठी")}
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              {pick("Everything for personal forms is free forever.", "व्यक्तिगत फॉर्म के लिए सभी टूल्स हमेशा मुफ्त हैं।", "वैयक्तिक फॉर्मसाठी सर्व साधने कायम मोफत आहेत.")}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white rounded-2xl border-2 border-blue-600 p-6 flex flex-col justify-between space-y-5">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-lg">{pick("Students & Individuals", "छात्र और आवेदक", "विद्यार्थी आणि अर्जदार")}</span>
+                  <span className="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">₹0 Forever</span>
                 </div>
+                <ul className="text-sm text-gray-600 space-y-2">
+                  <li>✓ {pick("Unlimited Passport, PAN, Exam & Visa photos", "अनलिमिटेड पासपोर्ट, पैन, परीक्षा और वीज़ा फोटो", "अमर्यादित पासपोर्ट, पॅन, परीक्षा आणि व्हिसा फोटो")}</li>
+                  <li>✓ {pick("Drawn & uploaded signatures + Form Bundle ZIP", "स्क्रीन पर साइन + फोटो-सिग्नेचर बंडल ZIP", "स्क्रीनवर सही + फोटो-सही बंडल ZIP")}</li>
+                  <li>✓ {pick("8-up A4 & 4×6 print sheets + all PDF tools", "A4 / 4×6 प्रिंट शीट और सभी PDF टूल्स", "A4 / 4×6 प्रिंट शीट आणि सर्व PDF टूल्स")}</li>
+                </ul>
               </div>
-            ))}
+              <Link href="/editor" className="block text-center bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+                {pick("Start Free Now →", "अभी मुफ्त शुरू करें →", "आता मोफत सुरू करा →")}
+              </Link>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 flex flex-col justify-between space-y-5">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-lg">{pick("Cyber Cafes & Studios", "साइबर कैफे और फोटो स्टूडियो", "सायबर कॅफे आणि फोटो स्टुडिओ")}</span>
+                  <span className="text-xs font-semibold bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">Pro / Custom</span>
+                </div>
+                <ul className="text-sm text-gray-600 space-y-2">
+                  <li>✓ {pick("ID Card Front + Back A4 print sheet tool", "ID कार्ड आगे + पीछे A4 प्रिंट शीट टूल", "ID कार्ड पुढे + मागे A4 प्रिंट शीट टूल")}</li>
+                  <li>✓ {pick("4×6 & A4 batch photo sheet builder", "4×6 और A4 फोटो शीट बिल्डर", "4×6 आणि A4 फोटो शीट बिल्डर")}</li>
+                  <li>✓ {pick("Custom reseller workflow & priority support", "बल्क रीसेलर प्लान और प्रायोरिटी सपोर्ट", "बल्क रिसेलर प्लॅन आणि प्राधान्य सपोर्ट")}</li>
+                </ul>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <a
+                  href="mailto:hello@photoreadyindia.com?subject=Cyber%20Cafe%20Bulk%20Plan"
+                  className="flex-1 text-center border border-gray-300 hover:border-blue-400 text-gray-800 font-bold py-3 rounded-xl text-sm transition-colors"
+                >
+                  {pick("Email for Plan", "ईमेल करें", "ईमेल करा")}
+                </a>
+                <Link
+                  href="/contact"
+                  className="flex-1 text-center bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 rounded-xl text-sm transition-colors"
+                >
+                  {pick("Contact Page →", "संपर्क पेज →", "संपर्क पृष्ठ →")}
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* FREE BANNER */}
-      <section className="py-14 px-6">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-2xl font-bold mb-4">
-            {pick("Free, Private, Ready to Print", "मुफ्त, सुरक्षित और प्रिंट के लिए तैयार", "मोफत, सुरक्षित आणि प्रिंटसाठी तयार")}
+      {/* COMPACT FAQ */}
+      <section className="py-14 px-4 sm:px-6">
+        <div className="max-w-3xl mx-auto space-y-5">
+          <h2 className="text-2xl font-bold text-center">
+            {pick("Frequently Asked Questions", "अक्सर पूछे जाने वाले सवाल", "नेहमी विचारले जाणारे प्रश्न")}
           </h2>
-          <p className="text-gray-500 mb-6">
-            {pick(
-              "No sign-up or payment required. Download your single photo and A4 or 4×6 print sheet right away.",
-              "कोई साइन-अप या पेमेंट नहीं। सिंगल फोटो और A4 या 4×6 प्रिंट शीट तुरंत डाउनलोड करें।",
-              "साइन-अप किंवा पेमेंटची गरज नाही. सिंगल फोटो आणि A4 किंवा 4×6 प्रिंट शीट लगेच डाउनलोड करा."
-            )}
-          </p>
-          <Link
-            href="/editor"
-            className="inline-block bg-blue-700 text-white px-8 py-3.5 rounded-xl font-semibold hover:bg-blue-800 transition-colors"
-          >
-            {pick("Make Your Photo Now →", "अभी अपनी फोटो बनाएं →", "आता तुमचा फोटो बनवा →")}
-          </Link>
-        </div>
-      </section>
-
-      {/* CYBER CAFE CTA */}
-      <section className="py-12 px-6 bg-blue-700 text-white text-center">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold mb-3">
-            {pick("Running a Cyber Cafe? 💻", "क्या आप साइबर कैफे चलाते हैं? 💻", "तुमचे सायबर कॅफे आहे का? 💻")}
-          </h2>
-          <p className="text-blue-200 mb-6">
-            {pick(
-              "Offer passport photo service to your customers. No equipment needed. Reseller dashboard with bulk pricing available.",
-              "ग्राहकों को पासपोर्ट फोटो सेवा दें। किसी महंगे उपकरण की ज़रूरत नहीं। बल्क रीसेलर प्लान उपलब्ध है।",
-              "ग्राहकांना पासपोर्ट फोटो सेवा द्या. कोणत्याही महागड्या उपकरणाची गरज नाही. बल्क रिसेलर प्लॅन उपलब्ध."
-            )}
-          </p>
-          <a
-            href="mailto:hello@photoreadyindia.com"
-            className="inline-block bg-white text-blue-800 font-bold px-6 py-3 rounded-xl hover:bg-blue-50 transition-colors"
-          >
-            {pick("Contact for Reseller Pricing", "रीसेलर प्राइसिंग के लिए संपर्क करें", "रिसेलर किमतीसाठी संपर्क साधा")}
-          </a>
+          <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
+            {faqs.map((f) => (
+              <div key={f.q} className="p-5">
+                <h3 className="font-semibold text-sm text-gray-900 mb-1">{f.q}</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">{f.a}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-gray-100 py-8 px-6 text-center text-sm text-gray-400 space-y-3">
+      <footer className="border-t border-gray-100 py-8 px-6 text-center text-sm text-gray-400 space-y-3 mt-auto">
         <div className="flex flex-wrap justify-center gap-4 text-xs text-gray-500">
           <Link href="/about" className="hover:text-blue-700">{pick("About Us", "हमारे बारे में", "आमच्याबद्दल")}</Link>
           <Link href="/contact" className="hover:text-blue-700">{pick("Contact Us", "संपर्क करें", "संपर्क")}</Link>

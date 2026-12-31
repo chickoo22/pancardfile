@@ -95,7 +95,10 @@ export default function FormBundlePage() {
     if (withBgRemoval) {
       try {
         const { removeBackground } = await import("@imgly/background-removal");
-        upload = await removeBackground(file, { output: { format: "image/png" } });
+        upload = await removeBackground(file, {
+          model: "isnet_quint8",
+          output: { format: "image/png" },
+        });
       } catch {
         // fall back to original if model fails
       }
