@@ -13,19 +13,31 @@
     {
       "q": "How much upper age relaxation do OBC and SC/ST candidates get?",
       "a": "Central government exams typically grant +3 years for OBC-NCL, +5 years for SC/ST, and +10 years for PwBD candidates."
+    },
+    {
+      "q": "What if I am 32 years and 1 day old on the cutoff date?",
+      "a": "For an upper limit of 32 years, even 1 extra day above 32 years makes a General candidate ineligible unless category relaxation applies."
+    },
+    {
+      "q": "Which Date of Birth document is accepted by exam portals?",
+      "a": "Always enter the Date of Birth printed on your Class 10 (Matriculation) board certificate."
     }
   ]
 }
 ---
-Almost every Indian government exam application asks for your exact age in Years, Months, and Days as of a fixed notification cutoff date rather than today.
+Almost every Indian government exam application asks for your exact age in Years, Months, and Days as of a fixed notification cutoff date rather than today's date. Calculating months of 28, 30, and 31 days manually often leads to off-by-one-day mistakes.
 
-## Common Cutoff Rules Across Exams
-- UPSC Civil Services: Age is usually calculated as on 1 August of the exam year (21 to 32 years for General).
-- SSC CGL / CHSL: Cutoff is typically 1 January or 1 August depending on the notification cycle.
-- IBPS PO / Clerk: Minimum 20 years and maximum 30 years (or 28 for Clerk) as on the notification reference date.
-- NEET UG: Candidate must be at least 17 years old at admission or by 31 December of the admission year.
+## Common Cutoff Rules Across Major Exams
+| Exam | Typical Age Limit (General) | Common Cutoff Date |
+|---|---|---|
+| UPSC Civil Services | 21 to 32 years | 1 August of exam year |
+| SSC CGL | 18 to 30 years (post-wise) | 1 January or 1 August |
+| SSC CHSL / MTS | 18 to 27 years | 1 January or 1 August |
+| IBPS PO / Clerk | 20 to 30 years (28 Clerk) | 1st of notification month |
+| NEET UG | Minimum 17 years | 31 December of admission year |
 
-## How to Check Eligibility
-- Enter your Date of Birth from your Class 10 certificate.
-- Set the 'Age as on' cutoff date from the official notification.
-- Select your exam and category relaxation to see your exact Years, Months, Days, and eligibility status.
+## How to Check Eligibility Before Applying
+- Open the [Govt Exam Age Calculator](/tools/exam-age-calculator) and enter your Date of Birth from your Class 10 marksheet.
+- Set the `Age as on` date from your official exam notification.
+- Select your exam preset and category relaxation (`General/EWS`, `OBC-NCL +3`, `SC/ST +5`, or `PwBD +10`) to see your exact Years, Months, Days, and eligibility badge.
+- Once eligible, prepare your matching photo and signature in [Form Ready Bundle](/tools/form-bundle) and convert your marksheet CGPA with the [CGPA to Percentage Converter](/tools/cgpa-to-percentage).

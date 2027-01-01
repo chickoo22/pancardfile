@@ -8,21 +8,36 @@
   "faqs": [
     {
       "q": "What is the NEET postcard photo size in inches and KB?",
-      "a": "NTA NEET requires a 4x6 inch postcard photo in JPEG format between 10 KB and 200 KB on a plain white background."
+      "a": "NTA NEET requires a 4x6 inch (1200x1800 px at 300 DPI) postcard photo in JPEG format between 10 KB and 200 KB on a plain white background."
     },
     {
-      "q": "How much of the frame should the face cover in NEET?",
-      "a": "Your face should cover roughly 80% of the frame with both ears clearly visible."
+      "q": "What is the NEET passport-size photo requirement?",
+      "a": "The passport photo must be 35x45 mm in JPEG format between 10 KB and 200 KB, taken from the exact same photo session as your postcard photo."
+    },
+    {
+      "q": "Do I need Name and Date on the NEET photo?",
+      "a": "NTA normally asks for a clear white background with 80% face coverage, and in most cycles asks for Name and Date at the bottom. Check the latest NEET UG Information Bulletin."
+    },
+    {
+      "q": "How do I resize my NEET signature and thumb impression?",
+      "a": "Use the Signature preset in the Photo Editor for your signature (4-30 KB) and the Image Resizer for your left/right hand fingers and thumb impression."
     }
   ]
 }
 ---
-NTA NEET UG applications ask for two different sizes of the same recent photograph: a standard passport photo and a larger 4 x 6 inch postcard photo for your admit card proforma.
+NTA NEET UG is one of the few Indian exams that requires two different sizes of the exact same photograph: a standard 35 x 45 mm passport photo and a large 4 x 6 inch postcard photo.
 
-## NEET Photo Requirements
-- Passport size: 35 x 45 mm, 10 KB to 200 KB, plain white background
-- Postcard size: 4 x 6 inch (101.6 x 152.4 mm), 10 KB to 200 KB, plain white background
-- Framing: 80% face coverage with both ears visible, no caps or goggles
+## NEET UG Photo & Document Sizes
+| Upload Item | Dimensions | File Format & Size |
+|---|---|---|
+| Passport Photo | 35 x 45 mm (413 x 531 px) | JPEG, 10 KB to 200 KB |
+| Postcard Photo | 4 x 6 inches (1200 x 1800 px) | JPEG, 10 KB to 200 KB |
+| Signature | White paper, black ink | JPEG, 4 KB to 30 KB |
+| Thumb & Fingers Impression | White paper, blue/black ink | JPEG, 10 KB to 200 KB |
+| Category / Class 10 Certificate | A4 scan | PDF, 50 KB to 300 KB |
 
-## Printing Postcard Photos Cheaply
-You can generate both the digital 4 x 6 inch JPEG for online upload and an A4 print sheet containing 2 postcard copies to print on glossy photo paper at any local studio.
+## Step-by-Step Preparation
+- Take one sharp, front-facing selfie in even daylight without glasses or filters.
+- Generate the large format first in the [NEET Postcard Photo Maker](/tools/neet-postcard-photo), and use the exact same photo in the [Photo Editor](/editor?type=UPSC%20%2F%20SSC%20%2F%20NTA%20Exam) for the 35 x 45 mm passport copy.
+- Compress your thumb impression JPEG with the [Image Resizer](/tools/image-resizer) and shrink your Class 10 or category PDF under 300 KB with [PDF Compressor](/tools/pdf-compressor).
+- Before submitting, check your age eligibility in the [Govt Exam Age Calculator](/tools/exam-age-calculator) and run your photos through the [Photo Compliance Checker](/tools/photo-checker).

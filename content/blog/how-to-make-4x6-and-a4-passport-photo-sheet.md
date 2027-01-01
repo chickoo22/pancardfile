@@ -13,17 +13,30 @@
     {
       "q": "Does the Print Sheet Builder change my photo background?",
       "a": "No. It keeps your existing photo untouched and arranges exact 300 DPI copies with optional cut guides."
+    },
+    {
+      "q": "Which photo sizes are supported?",
+      "a": "35x45 mm (Indian Passport, UK, Schengen), 51x51 mm (US Visa, OCI), 35x35 mm (PAN), and 25x35 mm (Stamp size)."
+    },
+    {
+      "q": "How do I avoid shrinking when printing at a cyber cafe?",
+      "a": "Download the PDF version and tell the operator to print at Actual Size (100% Scale), never Fit to Page."
     }
   ]
 }
 ---
-If you already have a compliant passport or visa photo saved on your phone, you do not need to run background removal again just to print multiple copies.
+If you already have a compliant studio or portal photo saved on your phone, you do not need to run background removal again just to print multiple copies.
 
 ## Supported Photo and Paper Sizes
-- Photo presets: 35 x 45 mm (Indian Passport / UK / Schengen), 51 x 51 mm (US Visa / OCI), 35 x 35 mm (PAN), and 25 x 35 mm (Stamp).
-- Paper presets: A4 (2480 x 3508 px at 300 DPI) and 4 x 6 inch lab sheet (1800 x 1200 px at 300 DPI).
+| Photo Format | Dimensions (300 DPI) | Common Use |
+|---|---|---|
+| 35 x 45 mm | 413 x 531 px | SSC, UPSC, UK Visa, Schengen Visa |
+| 51 x 51 mm (2 x 2 in) | 600 x 600 px | Indian Passport, US Visa, OCI |
+| 35 x 35 mm | 413 x 413 px | PAN physical forms |
+| 25 x 35 mm | 295 x 413 px | Stamp-size school & college IDs |
 
-## Printing Tips for Cyber Cafes and Photo Labs
-- Download the PDF version for cyber cafes so the A4 page prints at exact 100% scale.
-- Download the JPG version for photo studios printing on 4x6 glossy paper.
-- Keep light cut-guide borders enabled so trimming with scissors or a cutter stays straight.
+## How to Generate and Print
+- Open the [4×6 & A4 Print Sheet Builder](/tools/print-sheet), pick your photo size and paper type (`A4` or `4×6 inch`), and upload your ready photo.
+- Keep light cut-guide borders enabled so trimming with scissors or a paper cutter stays straight.
+- Download the PDF for cyber cafe A4 printing or the JPG for 4x6 photo-lab printing, and review our [cyber cafe print guide](/blog/how-to-print-8-passport-photos-on-a4-cyber-cafe) before printing.
+- If your existing photo still has a busy background or wrong KB size, start in the [Photo Editor](/editor) or verify it with the [Photo Compliance Checker](/tools/photo-checker).

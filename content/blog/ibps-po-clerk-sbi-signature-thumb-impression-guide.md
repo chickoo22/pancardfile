@@ -8,21 +8,39 @@
   "faqs": [
     {
       "q": "What is the IBPS signature pixel size and KB limit?",
-      "a": "IBPS requires a 140x60 pixel JPEG signature between 10 KB and 20 KB signed in black ink on white paper."
+      "a": "IBPS requires a 140x60 pixel JPEG signature between 10 KB and 20 KB signed in black ink on plain white paper."
     },
     {
-      "q": "What is the IBPS left thumb impression file size?",
-      "a": "Most IBPS notifications specify 240x240 px (200 DPI) between 20 KB and 50 KB in JPEG format."
+      "q": "What are the IBPS handwritten declaration dimensions?",
+      "a": "The handwritten declaration must be written on white paper in black ink, sized to 800x400 pixels in JPEG format between 50 KB and 100 KB."
+    },
+    {
+      "q": "Can I sign in capital letters for IBPS or SBI?",
+      "a": "No. IBPS and SBI notifications strictly reject signatures written in ALL CAPITAL LETTERS."
+    },
+    {
+      "q": "How do I resize the IBPS left thumb impression to 240x240 px?",
+      "a": "Open our Document Image Resizer, set target size to 50 KB, enter 240 width and 240 height, and check Force exact dimensions."
     }
   ]
 }
 ---
-Banking portals (IBPS PO, Clerk, RRB, and SBI) enforce both minimum and maximum KB limits on every upload.
+Banking recruitment portals for IBPS PO, Clerk, RRB, and SBI PO enforce four separate image uploads, each with strict pixel and KB rules. Uploading a photo or signature that looks clear on your phone will still fail if the exact pixel dimensions do not match.
 
-## IBPS & SBI Specs Checklist
-- Photograph: 200 x 230 px (or 35 x 45 mm), strictly 20 KB to 50 KB, plain light/white background
-- Signature: 140 x 60 px, strictly 10 KB to 20 KB, black ink on plain white paper (no capital-letter signatures)
-- Left Thumb Impression & Handwritten Declaration: Use the Document Image Resizer to hit the exact 20-50 KB or 50-100 KB window
+## Complete IBPS & SBI Upload Specs
+| Item | Dimensions | File Size | Ink / Background |
+|---|---|---|---|
+| Photograph | 200 x 230 px | 20 KB to 50 KB | Light / White background |
+| Signature | 140 x 60 px | 10 KB to 20 KB | Black ink on white paper |
+| Left Thumb Impression | 240 x 240 px | 20 KB to 50 KB | Blue or black ink on white paper |
+| Handwritten Declaration | 800 x 400 px | 50 KB to 100 KB | Black ink on white paper |
 
-## One-Screen Download
-Use the Form Ready Bundle tool with the IBPS / Banking / RRB preset to generate your photo and signature together in one ZIP.
+## Creating Your Photo and Signature Together
+- Open the [Form Ready Bundle](/tools/form-bundle) and select `IBPS / Banking / RRB` from the dropdown.
+- Upload your portrait photo on the left and either upload or draw your signature on the right, then download both in one ZIP file.
+- If you want to adjust brightness or verify specs separately, use the [IBPS Banking Photo Maker](/tools/ibps-banking-photo).
+
+## Resizing Thumb Impression and Handwritten Declaration
+- Stamp your left thumb cleanly on white paper without smudging, crop it square on your phone, and resize it to 240 x 240 px (20 to 50 KB) in the [Image Resizer](/tools/image-resizer).
+- Write the declaration in your own handwriting (never in block capital letters) and resize it to 800 x 400 px (50 to 100 KB) with Force exact dimensions checked.
+- Verify your eligibility date before submitting using the [Govt Exam Age Calculator](/tools/exam-age-calculator) and check your graduation score with the [CGPA to Percentage Converter](/tools/cgpa-to-percentage).

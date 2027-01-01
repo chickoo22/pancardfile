@@ -12,6 +12,7 @@ export const metadata = {
 
 export default function GuidesPage() {
   const examGuides = Object.entries(SEO_PAGES).map(([slug, page]) => ({
+    slug,
     href: `/tools/${slug}`,
     title: page.h1,
     desc: page.subtitle,

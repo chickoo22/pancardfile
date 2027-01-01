@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 
 export default function ShareResultActions({
@@ -9,6 +10,7 @@ export default function ShareResultActions({
   title = "PhotoReady India File",
 }) {
   const { pick } = useLang();
+  const pathname = usePathname();
   const [sharing, setSharing] = useState(false);
   const [note, setNote] = useState("");
 
@@ -52,7 +54,8 @@ export default function ShareResultActions({
     }
   };
 
-  const shareMessage = `${title} — created free on https://photoreadyindia.com`;
+  const toolUrl = `https://photoreadyindia.com${pathname || ""}`;
+  const shareMessage = `${title} — created free on ${toolUrl}`;
   const waHref = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
   const mailHref = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(
     `${shareMessage}\n\n(Attach your downloaded file: ${fileName})`
